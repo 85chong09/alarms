@@ -1,0 +1,277 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' hide Category;
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import '../models/category.dart';
+import '../models/record.dart';
+import '../models/reminder.dart';
+import '../services/notification_service.dart';
+import '../services/storage_service.dart';
+import '../utils/platform_utils.dart' as platform;
+
+class ReminderProvider with ChangeNotifier {
+  final StorageService _storageService;
+  final NotificationService _notificationService = NotificationService();
+  final ImagePicker _imagePicker = ImagePicker();
+
+  List<Category> _categories = [];
+  List<Record> _records = [];
+  List<Reminder> _reminders = [];
+  bool _isInitialized = false;
+  String? _initializationError;
+
+  List<Category> get categories => List.unmodifiable(_categories);
+  List<Record> get records => List.unmodifiable(_records);
+  List<Reminder> get reminders => List.unmodifiable(_reminders);
+  bool get isInitialized => _isInitialized;
+  String? get initializationError => _initializationError;
+  bool get isWeb => platform.isWeb;
+  bool get supportsNotifications => !platform.isWeb;
+
+  ReminderProvider({required StorageService storageService})
+      : _storageService = storageService {
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      await _storageService.init();
+      await _loadAllData();
+      _isInitialized = true;
+      _initializationError = null;
+    } catch (e) {
+      _initializationError = e.toString();
+      debugPrint('初始化失败: $e');
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadAllData() async {
+    await Future.wait([
+      _loadCategories(),
+      _loadRecords(),
+      _loadReminders(),
+    ]);
+  }
+
+  Future<void> _loadCategories() async {
+    _categories = await _storageService.getCategories();
+    notifyListeners();
+  }
+
+  Future<void> _loadRecords() async {
+    _records = await _storageService.getRecords();
+    notifyListeners();
+  }
+
+  Future<void> _loadReminders() async {
+    _reminders = await _storageService.getReminders();
+    notifyListeners();
+  }
+
+  Future<void> addCategory(Category category) async {
+    await _storageService.insertCategory(category);
+    await _loadCategories();
+  }
+
+  Future<void> updateCategory(Category category) async {
+    await _storageService.updateCategory(category);
+    await _loadCategories();
+  }
+
+  Future<void> deleteCategory(int id) async {
+    await _storageService.deleteCategory(id);
+    await _loadCategories();
+    await _loadRecords();
+  }
+
+  Future<String?> pickImage() async {
+    try {
+      final XFile? pickedFile = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+
+      if (pickedFile == null) return null;
+
+      if (platform.isWeb) {
+        return pickedFile.path;
+      }
+
+      return _saveImageToAppDirectory(pickedFile);
+    } catch (e) {
+      debugPrint('选择图片失败: $e');
+      return null;
+    }
+  }
+
+  Future<String?> takePhoto() async {
+    try {
+      final XFile? pickedFile = await _imagePicker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+
+      if (pickedFile == null) return null;
+
+      if (platform.isWeb) {
+        return pickedFile.path;
+      }
+
+      return _saveImageToAppDirectory(pickedFile);
+    } catch (e) {
+      debugPrint('拍照失败: $e');
+      return null;
+    }
+  }
+
+  Future<String> _saveImageToAppDirectory(XFile pickedFile) async {
+    final Directory appDir = await getApplicationDocumentsDirectory();
+    final String imagesDir = '${appDir.path}/images';
+    
+    await Directory(imagesDir).create(recursive: true);
+    
+    final String fileName = '${const Uuid().v4()}${extension(pickedFile.path)}';
+    final String newPath = '$imagesDir/$fileName';
+    
+    final File originalFile = File(pickedFile.path);
+    await originalFile.copy(newPath);
+    
+    return newPath;
+  }
+
+  Future<void> deleteImage(String? imagePath) async {
+    if (imagePath == null || platform.isWeb) return;
+    
+    try {
+      final File file = File(imagePath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      debugPrint('删除图片失败: $e');
+    }
+  }
+
+  Future<void> addRecord(Record record) async {
+    await _storageService.insertRecord(record);
+    await _loadRecords();
+  }
+
+  Future<void> updateRecord(Record record) async {
+    await _storageService.updateRecord(record);
+    await _loadRecords();
+  }
+
+  Future<void> deleteRecord(int id) async {
+    final record = await _storageService.getRecordById(id);
+    if (record != null && record.imagePath != null) {
+      await deleteImage(record.imagePath);
+    }
+    
+    await _storageService.deleteRecord(id);
+    await _loadRecords();
+    await _loadReminders();
+  }
+
+  Future<void> addReminder(Reminder reminder) async {
+    final id = await _storageService.insertReminder(reminder);
+    await _loadReminders();
+    
+    if (reminder.isActive && supportsNotifications) {
+      try {
+        final reminderWithId = reminder.copyWith(id: id);
+        await _notificationService.scheduleNotification(reminderWithId);
+      } catch (e) {
+        debugPrint('调度通知失败: $e');
+      }
+    }
+  }
+
+  Future<void> updateReminder(Reminder reminder) async {
+    await _storageService.updateReminder(reminder);
+    await _loadReminders();
+    
+    if (supportsNotifications) {
+      try {
+        await _notificationService.rescheduleNotification(reminder);
+      } catch (e) {
+        debugPrint('重新调度通知失败: $e');
+      }
+    }
+  }
+
+  Future<void> deleteReminder(int id) async {
+    if (supportsNotifications) {
+      try {
+        await _notificationService.cancelNotification(id);
+      } catch (e) {
+        debugPrint('取消通知失败: $e');
+      }
+    }
+    
+    await _storageService.deleteReminder(id);
+    await _loadReminders();
+  }
+
+  Future<void> toggleReminderActive(Reminder reminder) async {
+    final updatedReminder = reminder.copyWith(isActive: !reminder.isActive);
+    await updateReminder(updatedReminder);
+  }
+
+  List<Category> getCategoriesByType(CategoryType type) {
+    return _categories.where((Category category) => category.type == type).toList();
+  }
+
+  List<Record> getRecordsByCategory(int categoryId) {
+    return _records.where((Record record) => record.categoryId == categoryId).toList();
+  }
+
+  List<Reminder> getRemindersByRecord(int recordId) {
+    return _reminders.where((Reminder reminder) => reminder.recordId == recordId).toList();
+  }
+
+  Category? getCategoryById(int id) {
+    try {
+      return _categories.firstWhere((Category category) => category.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Record? getRecordById(int id) {
+    try {
+      return _records.firstWhere((Record record) => record.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Reminder? getReminderById(int id) {
+    try {
+      return _reminders.firstWhere((Reminder reminder) => reminder.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<void> refreshData() async {
+    await _loadAllData();
+  }
+
+  Future<void> retryInitialization() async {
+    _isInitialized = false;
+    _initializationError = null;
+    notifyListeners();
+    await _initialize();
+  }
+}

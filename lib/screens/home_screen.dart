@@ -432,7 +432,7 @@ class _RecordListItem extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _ThumbnailImage(
                 imagePath: record.imagePath,
@@ -440,18 +440,18 @@ class _RecordListItem extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTitleRow(),
-                    const SizedBox(height: 8),
-                    _buildNextReminderSection(nextReminder, nextTriggerTime),
-                    if (lastReminder != null) ...[
-                      const SizedBox(height: 8),
-                      _buildLastReminderSection(lastReminder),
-                    ],
-                  ],
-                ),
+                flex: 2,
+                child: _buildTitleColumn(),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _buildNextReminderColumn(nextReminder, nextTriggerTime),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _buildLastReminderColumn(lastReminder),
               ),
             ],
           ),
@@ -460,9 +460,10 @@ class _RecordListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildTitleRow() {
+  Widget _buildTitleColumn() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Row(
           children: [
@@ -475,10 +476,10 @@ class _RecordListItem extends StatelessWidget {
               child: Text(
                 record.title,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -490,10 +491,10 @@ class _RecordListItem extends StatelessWidget {
             child: Text(
               record.description!,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 color: Colors.grey[600],
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -501,115 +502,130 @@ class _RecordListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildNextReminderSection(Reminder? reminder, DateTime? triggerTime) {
+  Widget _buildNextReminderColumn(Reminder? reminder, DateTime? triggerTime) {
     if (reminder == null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          '无待办提醒',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[500],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '无待办提醒',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[500],
+            ),
           ),
-        ),
+        ],
       );
     }
 
-    final color = const Color(0xFF009688);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: color.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.alarm,
-                size: 14,
-                color: Color(0xFF009688),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '${reminder.title} (${reminder.repeatText})',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF009688),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '下次: ${_formatDateTime(triggerTime)}',
-            style: TextStyle(
-              fontSize: 12,
-              color: const Color(0xFF00796B),
+    const color = Color(0xFF009688);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.alarm,
+              size: 14,
+              color: color,
             ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Text(
+                reminder.title,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: color,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          reminder.repeatText,
+          style: TextStyle(
+            fontSize: 11,
+            color: color.withValues(alpha: 0.8),
           ),
-        ],
-      ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _formatDateTime(triggerTime),
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey[600],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
-  Widget _buildLastReminderSection(Reminder reminder) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
+  Widget _buildLastReminderColumn(Reminder? reminder) {
+    if (reminder == null || reminder.lastTriggered == null) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.history,
-                size: 14,
-                color: Colors.grey,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  reminder.title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
           Text(
-            '最近: ${_formatDateTime(reminder.lastTriggered)}',
+            '无历史记录',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[500],
             ),
           ),
         ],
-      ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.history,
+              size: 14,
+              color: Colors.grey,
+            ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Text(
+                reminder.title,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _formatDateTime(reminder.lastTriggered),
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey[600],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 

@@ -25,6 +25,7 @@ class _MyAppState extends State<MyApp> {
   Future<void>? _initializationFuture;
   String? _initializationError;
   bool _isReady = false;
+  ReminderProvider? _reminderProvider;
 
   @override
   void initState() {
@@ -44,6 +45,7 @@ class _MyAppState extends State<MyApp> {
         
         try {
           await NotificationService().init();
+          _setupNotificationCallback();
         } catch (e) {
           debugPrint('初始化通知服务失败: $e');
         }
@@ -61,15 +63,32 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
+  void _setupNotificationCallback() {
+    NotificationService().onNotificationTriggered = (reminderId) {
+      debugPrint('通知被触发，ID: $reminderId');
+      _updateReminderTriggered(reminderId);
+    };
+  }
+
+  void _updateReminderTriggered(int reminderId) {
+    if (_reminderProvider != null) {
+      _reminderProvider!.updateReminderLastTriggered(reminderId);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<void>(
       future: _initializationFuture,
       builder: (context, snapshot) {
         return ChangeNotifierProvider(
-          create: (_) => ReminderProvider(
-            storageService: platform.createStorageService(),
-          ),
+          create: (_) {
+            final provider = ReminderProvider(
+              storageService: platform.createStorageService(),
+            );
+            _reminderProvider = provider;
+            return provider;
+          },
           child: MaterialApp(
             title: '周期提醒助手',
             theme: ThemeData(
@@ -115,6 +134,11 @@ class _MyAppState extends State<MyApp> {
           }
           return const _LoadingScreen();
         }
+        
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          provider.checkAndUpdateTriggeredReminders();
+        });
+        
         return const HomeScreen();
       },
     );

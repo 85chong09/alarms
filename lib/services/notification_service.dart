@@ -6,12 +6,16 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../models/reminder.dart';
 
+typedef OnNotificationTriggered = void Function(int reminderId);
+
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
+
+  OnNotificationTriggered? onNotificationTriggered;
 
   NotificationService._internal();
 
@@ -36,10 +40,21 @@ class NotificationService {
       iOS: iosInitializationSettings,
     );
 
-    await _notificationsPlugin.initialize(initializationSettings);
+    await _notificationsPlugin.initialize(
+      initializationSettings,
+      onDidReceiveNotificationResponse: _handleNotificationResponse,
+    );
     
     if (Platform.isAndroid) {
       await _requestAndroidPermissions();
+    }
+  }
+
+  void _handleNotificationResponse(NotificationResponse response) {
+    debugPrint('收到通知响应: ${response.payload}, actionId: ${response.actionId}');
+    if (response.id != null) {
+      debugPrint('通知 ID: ${response.id}');
+      onNotificationTriggered?.call(response.id!);
     }
   }
 
@@ -58,6 +73,8 @@ class NotificationService {
     if (kIsWeb) return;
     if (reminder.id == null) return;
 
+    debugPrint('调度通知: id=${reminder.id}, title=${reminder.title}, startTime=${reminder.startTime}');
+
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
       'lifecycle_reminder_channel',
@@ -74,6 +91,7 @@ class NotificationService {
     );
 
     final tz.TZDateTime scheduledDate = _nextInstanceOfTime(reminder);
+    debugPrint('下次调度时间: $scheduledDate');
 
     await _notificationsPlugin.zonedSchedule(
       reminder.id!,
@@ -118,6 +136,7 @@ class NotificationService {
 
   Future<void> cancelNotification(int id) async {
     if (kIsWeb) return;
+    debugPrint('取消通知: id=$id');
     await _notificationsPlugin.cancel(id);
   }
 
@@ -130,6 +149,7 @@ class NotificationService {
     if (kIsWeb) return;
     if (reminder.id == null) return;
     
+    debugPrint('重新调度通知: id=${reminder.id}, isActive=${reminder.isActive}');
     await cancelNotification(reminder.id!);
     if (reminder.isActive) {
       await scheduleNotification(reminder);

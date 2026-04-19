@@ -228,6 +228,46 @@ class ReminderProvider with ChangeNotifier {
     await updateReminder(updatedReminder);
   }
 
+  Future<void> updateReminderLastTriggered(int reminderId) async {
+    final reminder = getReminderById(reminderId);
+    if (reminder == null) return;
+
+    final updatedReminder = reminder.copyWith(lastTriggered: DateTime.now());
+    await _storageService.updateReminder(updatedReminder);
+    await _loadReminders();
+  }
+
+  Future<void> checkAndUpdateTriggeredReminders() async {
+    final now = DateTime.now();
+    
+    for (final reminder in _reminders) {
+      if (!reminder.isActive) continue;
+      
+      if (reminder.lastTriggered == null) {
+        if (reminder.startTime.isBefore(now)) {
+          final updatedReminder = reminder.copyWith(lastTriggered: reminder.startTime);
+          await _storageService.updateReminder(updatedReminder);
+        }
+      } else {
+        DateTime nextTrigger = reminder.lastTriggered!;
+        while (nextTrigger.isBefore(now)) {
+          nextTrigger = nextTrigger.add(reminder.repeatDuration);
+        }
+        
+        if (nextTrigger.isAfter(now)) {
+          DateTime checkTime = reminder.lastTriggered!.add(reminder.repeatDuration);
+          while (checkTime.isBefore(now)) {
+            final updatedReminder = reminder.copyWith(lastTriggered: checkTime);
+            await _storageService.updateReminder(updatedReminder);
+            checkTime = checkTime.add(reminder.repeatDuration);
+          }
+        }
+      }
+    }
+    
+    await _loadReminders();
+  }
+
   List<Category> getCategoriesByType(CategoryType type) {
     return _categories.where((Category category) => category.type == type).toList();
   }

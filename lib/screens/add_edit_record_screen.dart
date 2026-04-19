@@ -174,10 +174,7 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.file(
-                    File(_imagePath!),
-                    fit: BoxFit.cover,
-                  ),
+                  child: _buildImage(_imagePath!),
                 ),
               ),
               IconButton(
@@ -259,6 +256,48 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildImage(String path) {
+    bool isWebUrl = path.startsWith('http://') ||
+        path.startsWith('https://') ||
+        path.startsWith('blob:');
+
+    if (isWebUrl) {
+      return Image.network(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _buildImageErrorPlaceholder();
+        },
+      );
+    }
+
+    try {
+      final file = File(path);
+      return Image.file(
+        file,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _buildImageErrorPlaceholder();
+        },
+      );
+    } catch (e) {
+      return _buildImageErrorPlaceholder();
+    }
+  }
+
+  Widget _buildImageErrorPlaceholder() {
+    return Container(
+      color: Colors.grey[200],
+      child: Center(
+        child: Icon(
+          Icons.broken_image,
+          size: 48,
+          color: Colors.grey[400],
+        ),
+      ),
     );
   }
 

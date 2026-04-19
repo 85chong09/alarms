@@ -23,7 +23,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _descriptionController;
-  late RepeatInterval _selectedInterval;
+  late ReminderRepeatInterval _selectedInterval;
   late int _intervalValue;
   late DateTime _selectedDateTime;
   late bool _isActive;
@@ -34,7 +34,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     super.initState();
     _titleController = TextEditingController(text: widget.reminder?.title ?? '');
     _descriptionController = TextEditingController(text: widget.reminder?.description ?? '');
-    _selectedInterval = widget.reminder?.repeatInterval ?? RepeatInterval.days;
+    _selectedInterval = widget.reminder?.repeatInterval ?? ReminderRepeatInterval.days;
     _intervalValue = widget.reminder?.repeatValue ?? 1;
     _selectedDateTime = widget.reminder?.startTime ?? DateTime.now().add(const Duration(hours: 1));
     _isActive = widget.reminder?.isActive ?? true;
@@ -240,14 +240,14 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: DropdownButtonFormField<RepeatInterval>(
+                  child: DropdownButtonFormField<ReminderRepeatInterval>(
                     value: _selectedInterval,
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       isDense: true,
                     ),
-                    items: RepeatInterval.values.map((interval) {
+                    items: ReminderRepeatInterval.values.map((interval) {
                       return DropdownMenuItem(
                         value: interval,
                         child: Text(interval.displayName),
@@ -280,17 +280,17 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
 
   String _getRepeatDescription() {
     switch (_selectedInterval) {
-      case RepeatInterval.minutes:
+      case ReminderRepeatInterval.minutes:
         return '每$_intervalValue分钟重复一次';
-      case RepeatInterval.hours:
+      case ReminderRepeatInterval.hours:
         return '每$_intervalValue小时重复一次';
-      case RepeatInterval.days:
+      case ReminderRepeatInterval.days:
         return '每$_intervalValue天重复一次';
-      case RepeatInterval.weeks:
+      case ReminderRepeatInterval.weeks:
         return '每$_intervalValue周重复一次';
-      case RepeatInterval.months:
+      case ReminderRepeatInterval.months:
         return '每$_intervalValue月重复一次';
-      case RepeatInterval.years:
+      case ReminderRepeatInterval.years:
         return '每$_intervalValue年重复一次';
     }
   }

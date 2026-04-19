@@ -98,13 +98,13 @@ void main() {
         title: '浇水',
         description: '记得给绿萝浇水',
         startTime: now.add(const Duration(days: 1)),
-        repeatInterval: RepeatInterval.days,
+        repeatInterval: ReminderRepeatInterval.days,
         repeatValue: 7,
         createdAt: now,
       );
 
       expect(reminder.title, '浇水');
-      expect(reminder.repeatInterval, RepeatInterval.days);
+      expect(reminder.repeatInterval, ReminderRepeatInterval.days);
       expect(reminder.repeatValue, 7);
       expect(reminder.isActive, true);
     });
@@ -116,7 +116,7 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.days,
+        repeatInterval: ReminderRepeatInterval.days,
         repeatValue: 3,
         createdAt: now,
       );
@@ -126,7 +126,7 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.hours,
+        repeatInterval: ReminderRepeatInterval.hours,
         repeatValue: 2,
         createdAt: now,
       );
@@ -136,7 +136,7 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.weeks,
+        repeatInterval: ReminderRepeatInterval.weeks,
         repeatValue: 1,
         createdAt: now,
       );
@@ -150,7 +150,7 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.days,
+        repeatInterval: ReminderRepeatInterval.days,
         repeatValue: 3,
         createdAt: now,
       );
@@ -160,7 +160,7 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.hours,
+        repeatInterval: ReminderRepeatInterval.hours,
         repeatValue: 2,
         createdAt: now,
       );
@@ -170,20 +170,20 @@ void main() {
         recordId: 1,
         title: '测试',
         startTime: now,
-        repeatInterval: RepeatInterval.weeks,
+        repeatInterval: ReminderRepeatInterval.weeks,
         repeatValue: 2,
         createdAt: now,
       );
       expect(weeklyReminder.repeatDuration.inDays, 14);
     });
 
-    test('RepeatInterval枚举 - 显示名称', () {
-      expect(RepeatInterval.minutes.displayName, '分钟');
-      expect(RepeatInterval.hours.displayName, '小时');
-      expect(RepeatInterval.days.displayName, '天');
-      expect(RepeatInterval.weeks.displayName, '周');
-      expect(RepeatInterval.months.displayName, '月');
-      expect(RepeatInterval.years.displayName, '年');
+    test('ReminderRepeatInterval枚举 - 显示名称', () {
+      expect(ReminderRepeatInterval.minutes.displayName, '分钟');
+      expect(ReminderRepeatInterval.hours.displayName, '小时');
+      expect(ReminderRepeatInterval.days.displayName, '天');
+      expect(ReminderRepeatInterval.weeks.displayName, '周');
+      expect(ReminderRepeatInterval.months.displayName, '月');
+      expect(ReminderRepeatInterval.years.displayName, '年');
     });
   });
 
@@ -239,7 +239,7 @@ void main() {
         title: '吃药提醒',
         description: '每天饭后吃降压药',
         startTime: DateTime(2024, 4, 18, 8, 0, 0),
-        repeatInterval: RepeatInterval.days,
+        repeatInterval: ReminderRepeatInterval.days,
         repeatValue: 1,
         isActive: true,
         lastTriggered: DateTime(2024, 4, 17, 8, 0, 0),
@@ -266,7 +266,7 @@ void main() {
         id: 1,
         title: '独立提醒',
         startTime: DateTime.now(),
-        repeatInterval: RepeatInterval.weeks,
+        repeatInterval: ReminderRepeatInterval.weeks,
         repeatValue: 2,
         createdAt: DateTime.now(),
       );
@@ -310,7 +310,7 @@ void main() {
         recordId: 1,
         title: '已禁用',
         startTime: DateTime.now(),
-        repeatInterval: RepeatInterval.days,
+        repeatInterval: ReminderRepeatInterval.days,
         repeatValue: 1,
         isActive: false,
         createdAt: DateTime.now(),
@@ -327,7 +327,7 @@ void main() {
         recordId: 1,
         title: '大周期',
         startTime: DateTime.now(),
-        repeatInterval: RepeatInterval.years,
+        repeatInterval: ReminderRepeatInterval.years,
         repeatValue: 100,
         createdAt: DateTime.now(),
       );

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -15,6 +16,10 @@ class NotificationService {
   NotificationService._internal();
 
   Future<void> init() async {
+    if (kIsWeb) {
+      return;
+    }
+
     const AndroidInitializationSettings androidInitializationSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
@@ -39,6 +44,8 @@ class NotificationService {
   }
 
   Future<void> _requestAndroidPermissions() async {
+    if (kIsWeb) return;
+
     final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
         _notificationsPlugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
@@ -48,6 +55,7 @@ class NotificationService {
   }
 
   Future<void> scheduleNotification(Reminder reminder) async {
+    if (kIsWeb) return;
     if (reminder.id == null) return;
 
     const AndroidNotificationDetails androidDetails =
@@ -91,32 +99,35 @@ class NotificationService {
     return scheduledDate;
   }
 
-  DateTimeComponents? _getDateTimeComponents(RepeatInterval interval) {
+  DateTimeComponents? _getDateTimeComponents(ReminderRepeatInterval interval) {
     switch (interval) {
-      case RepeatInterval.minutes:
+      case ReminderRepeatInterval.minutes:
         return DateTimeComponents.time;
-      case RepeatInterval.hours:
+      case ReminderRepeatInterval.hours:
         return DateTimeComponents.time;
-      case RepeatInterval.days:
+      case ReminderRepeatInterval.days:
         return DateTimeComponents.time;
-      case RepeatInterval.weeks:
+      case ReminderRepeatInterval.weeks:
         return DateTimeComponents.dayOfWeekAndTime;
-      case RepeatInterval.months:
+      case ReminderRepeatInterval.months:
         return DateTimeComponents.dayOfMonthAndTime;
-      case RepeatInterval.years:
+      case ReminderRepeatInterval.years:
         return DateTimeComponents.dateAndTime;
     }
   }
 
   Future<void> cancelNotification(int id) async {
+    if (kIsWeb) return;
     await _notificationsPlugin.cancel(id);
   }
 
   Future<void> cancelAllNotifications() async {
+    if (kIsWeb) return;
     await _notificationsPlugin.cancelAll();
   }
 
   Future<void> rescheduleNotification(Reminder reminder) async {
+    if (kIsWeb) return;
     if (reminder.id == null) return;
     
     await cancelNotification(reminder.id!);
@@ -126,6 +137,7 @@ class NotificationService {
   }
 
   Future<List<PendingNotificationRequest>> getPendingNotifications() async {
+    if (kIsWeb) return [];
     return await _notificationsPlugin.pendingNotificationRequests();
   }
 }

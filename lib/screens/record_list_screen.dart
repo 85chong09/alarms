@@ -201,48 +201,110 @@ class _ThumbnailImage extends StatelessWidget {
 
   const _ThumbnailImage({this.imagePath});
 
+  bool _isWebUrl(String path) {
+    return path.startsWith('http://') ||
+        path.startsWith('https://') ||
+        path.startsWith('blob:');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (imagePath == null || imagePath!.isEmpty) {
-      return Container(
-        width: 80,
-        height: 80,
-        decoration: BoxDecoration(
-          color: Colors.grey[200],
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          Icons.image,
-          size: 32,
-          color: Colors.grey[400],
-        ),
-      );
+      return _buildPlaceholder();
     }
 
-    final file = File(imagePath!);
-    if (!file.existsSync()) {
-      return Container(
-        width: 80,
-        height: 80,
-        decoration: BoxDecoration(
-          color: Colors.grey[200],
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          Icons.broken_image,
-          size: 32,
-          color: Colors.grey[400],
-        ),
-      );
+    if (_isWebUrl(imagePath!)) {
+      return _buildNetworkImage(imagePath!);
     }
 
+    return _buildFileImage(imagePath!);
+  }
+
+  Widget _buildPlaceholder() {
+    return Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(
+        Icons.image,
+        size: 32,
+        color: Colors.grey[400],
+      ),
+    );
+  }
+
+  Widget _buildNetworkImage(String url) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: Image.file(
-        file,
+      child: Image.network(
+        url,
         width: 80,
         height: 80,
         fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _buildErrorPlaceholder();
+        },
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.grey[200],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFileImage(String path) {
+    try {
+      final file = File(path);
+      if (!file.existsSync()) {
+        return _buildErrorPlaceholder();
+      }
+
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          file,
+          width: 80,
+          height: 80,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return _buildErrorPlaceholder();
+          },
+        ),
+      );
+    } catch (e) {
+      return _buildErrorPlaceholder();
+    }
+  }
+
+  Widget _buildErrorPlaceholder() {
+    return Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(
+        Icons.broken_image,
+        size: 32,
+        color: Colors.grey[400],
       ),
     );
   }

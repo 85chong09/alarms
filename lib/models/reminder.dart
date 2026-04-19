@@ -6,7 +6,7 @@ class Reminder {
   final String title;
   final String? description;
   final DateTime startTime;
-  final RepeatInterval repeatInterval;
+  final ReminderRepeatInterval repeatInterval;
   final int repeatValue;
   final bool isActive;
   final DateTime? lastTriggered;
@@ -31,7 +31,7 @@ class Reminder {
     String? title,
     String? description,
     DateTime? startTime,
-    RepeatInterval? repeatInterval,
+    ReminderRepeatInterval? repeatInterval,
     int? repeatValue,
     bool? isActive,
     DateTime? lastTriggered,
@@ -73,7 +73,7 @@ class Reminder {
       title: map['title'],
       description: map['description'],
       startTime: DateTime.parse(map['startTime']),
-      repeatInterval: RepeatInterval.values[map['repeatInterval']],
+      repeatInterval: ReminderRepeatInterval.values[map['repeatInterval']],
       repeatValue: map['repeatValue'],
       isActive: map['isActive'] == 1,
       lastTriggered: map['lastTriggered'] != null ? DateTime.parse(map['lastTriggered']) : null,
@@ -87,40 +87,40 @@ class Reminder {
 
   String get repeatText {
     switch (repeatInterval) {
-      case RepeatInterval.minutes:
+      case ReminderRepeatInterval.minutes:
         return '每${repeatValue}分钟';
-      case RepeatInterval.hours:
+      case ReminderRepeatInterval.hours:
         return '每${repeatValue}小时';
-      case RepeatInterval.days:
+      case ReminderRepeatInterval.days:
         return '每${repeatValue}天';
-      case RepeatInterval.weeks:
+      case ReminderRepeatInterval.weeks:
         return '每${repeatValue}周';
-      case RepeatInterval.months:
+      case ReminderRepeatInterval.months:
         return '每${repeatValue}月';
-      case RepeatInterval.years:
+      case ReminderRepeatInterval.years:
         return '每${repeatValue}年';
     }
   }
 
   Duration get repeatDuration {
     switch (repeatInterval) {
-      case RepeatInterval.minutes:
+      case ReminderRepeatInterval.minutes:
         return Duration(minutes: repeatValue);
-      case RepeatInterval.hours:
+      case ReminderRepeatInterval.hours:
         return Duration(hours: repeatValue);
-      case RepeatInterval.days:
+      case ReminderRepeatInterval.days:
         return Duration(days: repeatValue);
-      case RepeatInterval.weeks:
+      case ReminderRepeatInterval.weeks:
         return Duration(days: repeatValue * 7);
-      case RepeatInterval.months:
+      case ReminderRepeatInterval.months:
         return Duration(days: repeatValue * 30);
-      case RepeatInterval.years:
+      case ReminderRepeatInterval.years:
         return Duration(days: repeatValue * 365);
     }
   }
 }
 
-enum RepeatInterval {
+enum ReminderRepeatInterval {
   minutes,
   hours,
   days,
@@ -129,20 +129,20 @@ enum RepeatInterval {
   years,
 }
 
-extension RepeatIntervalExtension on RepeatInterval {
+extension ReminderRepeatIntervalExtension on ReminderRepeatInterval {
   String get displayName {
     switch (this) {
-      case RepeatInterval.minutes:
+      case ReminderRepeatInterval.minutes:
         return '分钟';
-      case RepeatInterval.hours:
+      case ReminderRepeatInterval.hours:
         return '小时';
-      case RepeatInterval.days:
+      case ReminderRepeatInterval.days:
         return '天';
-      case RepeatInterval.weeks:
+      case ReminderRepeatInterval.weeks:
         return '周';
-      case RepeatInterval.months:
+      case ReminderRepeatInterval.months:
         return '月';
-      case RepeatInterval.years:
+      case ReminderRepeatInterval.years:
         return '年';
     }
   }

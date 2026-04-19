@@ -8,6 +8,7 @@ import '../models/category.dart';
 import '../models/record.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
+import 'add_edit_record_screen.dart';
 import 'category_management_screen.dart';
 import 'record_list_screen.dart';
 import 'reminder_list_screen.dart';
@@ -56,6 +57,82 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     setState(() {
       _searchQuery = '';
     });
+  }
+
+  void _showAddRecordDialog() {
+    final currentType = _tabTypes[_tabController.index];
+    final provider = Provider.of<ReminderProvider>(context, listen: false);
+    final categories = provider.getCategoriesByType(currentType);
+
+    if (categories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('暂无${currentType.displayName}分类，请先添加分类'),
+          action: SnackBarAction(
+            label: '添加分类',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CategoryManagementScreen(),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (categories.length == 1) {
+      _navigateToAddRecord(categories.first);
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('选择${currentType.displayName}分类'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              return ListTile(
+                leading: Text(
+                  category.icon ?? category.type.defaultIcon,
+                  style: const TextStyle(fontSize: 24),
+                ),
+                title: Text(category.name),
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _navigateToAddRecord(category);
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('取消'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _navigateToAddRecord(Category category) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditRecordScreen(
+          categoryId: category.id!,
+        ),
+      ),
+    );
   }
 
   @override
@@ -124,6 +201,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       body: _selectedIndex == 0
           ? _buildCategoriesTabView()
           : const ReminderListScreen(),
+      floatingActionButton: _selectedIndex == 0 && _searchQuery.isEmpty
+          ? FloatingActionButton(
+              onPressed: _showAddRecordDialog,
+              child: const Icon(Icons.add),
+            )
+          : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) {
@@ -249,11 +332,23 @@ class _CategoryTabContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (!searchQuery.isNotEmpty)
-            Text(
-              '点击底部导航栏的分类管理添加记录',
-              style: TextStyle(
-                color: Colors.grey[500],
-              ),
+            Column(
+              children: [
+                Text(
+                  '点击右下角 + 按钮添加记录',
+                  style: TextStyle(
+                    color: Colors.grey[500],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '或点击右上角设置管理分类',
+                  style: TextStyle(
+                    color: Colors.grey[500],
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
         ],
       ),
@@ -424,13 +519,14 @@ class _RecordListItem extends StatelessWidget {
       );
     }
 
+    final color = const Color(0xFF009688);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.teal.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: Colors.teal.withOpacity(0.3),
+          color: color.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -442,7 +538,7 @@ class _RecordListItem extends StatelessWidget {
               const Icon(
                 Icons.alarm,
                 size: 14,
-                color: Colors.teal,
+                color: Color(0xFF009688),
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -451,7 +547,7 @@ class _RecordListItem extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: Colors.teal,
+                    color: Color(0xFF009688),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -464,7 +560,7 @@ class _RecordListItem extends StatelessWidget {
             '下次: ${_formatDateTime(triggerTime)}',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.teal[700],
+              color: const Color(0xFF00796B),
             ),
           ),
         ],

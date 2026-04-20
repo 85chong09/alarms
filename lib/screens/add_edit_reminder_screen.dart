@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../models/category.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 
@@ -31,6 +32,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   late DateTime _selectedDateTime;
   late bool _isActive;
   Category? _selectedCategory;
+  Entry? _selectedEntry;
   bool _isSaving = false;
 
   bool get _isCreatingIndependentReminder =>
@@ -46,8 +48,14 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     _selectedDateTime = widget.reminder?.startTime ?? DateTime.now().add(const Duration(hours: 1));
     _isActive = widget.reminder?.isActive ?? true;
     
-    if (widget.reminder?.categoryId != null) {
-      final provider = Provider.of<ReminderProvider>(context, listen: false);
+    final provider = Provider.of<ReminderProvider>(context, listen: false);
+    
+    if (widget.reminder?.recordId != null) {
+      _selectedEntry = provider.getRecordById(widget.reminder!.recordId!);
+      if (_selectedEntry != null) {
+        _selectedCategory = provider.getCategoryById(_selectedEntry!.categoryId);
+      }
+    } else if (widget.reminder?.categoryId != null) {
       _selectedCategory = provider.getCategoryById(widget.reminder!.categoryId!);
     }
   }
@@ -162,13 +170,26 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     return Consumer<ReminderProvider>(
       builder: (context, provider, child) {
         final categories = provider.categories;
-        
+        final entries = _selectedCategory != null
+            ? provider.getRecordsByCategory(_selectedCategory!.id!)
+            : <Entry>[];
+
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  '选择分类（可选）',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '步骤1：选择二级分类（如"绿植"）',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+                const SizedBox(height: 8),
                 if (categories.isEmpty)
                   const Center(child: Text('暂无分类，请先在分类管理中添加分类'))
                 else
@@ -180,6 +201,30 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
                       ...categories.map((category) => _buildCategoryChip(category, category.name)),
                     ],
                   ),
+                if (_selectedCategory != null) ...[
+                  const SizedBox(height: 24),
+                  const Text(
+                    '步骤2：选择三级条目（可选，如"浇水"）',
+                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  if (entries.isEmpty)
+                    Center(
+                      child: Text(
+                        '该分类下暂无条目，请先添加条目',
+                        style: TextStyle(color: Colors.grey[500]),
+                      ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildEntryChip(null, '仅绑定到二级分类'),
+                        ...entries.map((entry) => _buildEntryChip(entry)),
+                      ],
+                    ),
+                ],
               ],
             ),
           ),
@@ -189,12 +234,13 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   }
 
   Widget _buildCategoryChip(Category? category, String label) {
-    final isSelected = _selectedCategory == category;
+    final isSelected = _selectedCategory == category && _selectedEntry == null;
     
     return GestureDetector(
       onTap: () {
         setState(() {
           _selectedCategory = category;
+          _selectedEntry = null;
         });
       },
       child: Container(
@@ -226,6 +272,40 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEntryChip(Entry? entry, [String? label]) {
+    final isSelected = _selectedEntry == entry;
+    
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedEntry = entry;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Colors.teal
+              : Colors.grey[200],
+          borderRadius: BorderRadius.circular(20),
+          border: isSelected
+              ? Border.all(
+                  color: Colors.teal,
+                  width: 2,
+                )
+              : null,
+        ),
+        child: Text(
+          entry != null ? entry.title : (label ?? ''),
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.black87,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
         ),
       ),
     );
@@ -401,6 +481,25 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     try {
       final provider = Provider.of<ReminderProvider>(context, listen: false);
 
+      int? recordId;
+      int? categoryId;
+
+      if (_isCreatingIndependentReminder) {
+        if (_selectedEntry != null) {
+          recordId = _selectedEntry!.id;
+          categoryId = _selectedEntry!.categoryId;
+        } else if (_selectedCategory != null) {
+          recordId = null;
+          categoryId = _selectedCategory!.id;
+        } else {
+          recordId = null;
+          categoryId = null;
+        }
+      } else {
+        recordId = widget.recordId;
+        categoryId = _selectedCategory?.id;
+      }
+
       if (widget.reminder != null) {
         final updatedReminder = widget.reminder!.copyWith(
           title: _titleController.text.trim(),
@@ -411,14 +510,15 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
           repeatInterval: _selectedInterval,
           repeatValue: _intervalValue,
           isActive: _isActive,
-          categoryId: _selectedCategory?.id,
+          categoryId: categoryId,
+          recordId: recordId,
         );
 
         await provider.updateReminder(updatedReminder);
       } else {
         final newReminder = Reminder(
-          recordId: _isCreatingIndependentReminder ? null : widget.recordId,
-          categoryId: _selectedCategory?.id,
+          recordId: recordId,
+          categoryId: categoryId,
           title: _titleController.text.trim(),
           description: _descriptionController.text.trim().isNotEmpty
               ? _descriptionController.text.trim()

@@ -160,7 +160,7 @@ class _MyAppState extends State<MyApp> {
         }
 
         if (!authProvider.isAuthenticated) {
-          return const LoginScreen();
+          return LoginScreen();
         }
 
         if (!reminderProvider.isInitialized) {
@@ -172,14 +172,14 @@ class _MyAppState extends State<MyApp> {
               },
             );
           }
-          return const _LoadingScreen();
+          return _LoadingScreen();
         }
         
         WidgetsBinding.instance.addPostFrameCallback((_) {
           reminderProvider.checkAndUpdateTriggeredReminders();
         });
         
-        return const HomeScreen();
+        return HomeScreen();
       },
     );
   }

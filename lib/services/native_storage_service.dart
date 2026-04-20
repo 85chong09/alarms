@@ -2,6 +2,7 @@ import '../database/database_helper.dart';
 import '../models/category.dart';
 import '../models/record.dart';
 import '../models/reminder.dart';
+import '../models/user.dart';
 import 'storage_service.dart';
 
 class NativeStorageService implements StorageService {
@@ -18,6 +19,31 @@ class NativeStorageService implements StorageService {
   }
 
   @override
+  Future<int> insertUser(User user) {
+    return _databaseHelper.insertUser(user);
+  }
+
+  @override
+  Future<User?> getUserById(int id) {
+    return _databaseHelper.getUserById(id);
+  }
+
+  @override
+  Future<User?> getUserByUsername(String username) {
+    return _databaseHelper.getUserByUsername(username);
+  }
+
+  @override
+  Future<int> updateUser(User user) {
+    return _databaseHelper.updateUser(user);
+  }
+
+  @override
+  Future<int> deleteUser(int id) {
+    return _databaseHelper.deleteUser(id);
+  }
+
+  @override
   Future<int> insertCategory(Category category) {
     return _databaseHelper.insertCategory(category);
   }
@@ -30,6 +56,11 @@ class NativeStorageService implements StorageService {
   @override
   Future<List<Category>> getCategoriesByType(CategoryType type) {
     return _databaseHelper.getCategoriesByType(type);
+  }
+
+  @override
+  Future<List<Category>> getCategoriesByUser(int? userId) {
+    return _databaseHelper.getCategoriesByUser(userId);
   }
 
   @override
@@ -55,6 +86,11 @@ class NativeStorageService implements StorageService {
   @override
   Future<List<Record>> getRecordsByCategory(int categoryId) {
     return _databaseHelper.getRecordsByCategory(categoryId);
+  }
+
+  @override
+  Future<List<Record>> getRecordsByUser(int? userId) {
+    return _databaseHelper.getRecordsByUser(userId);
   }
 
   @override
@@ -90,6 +126,16 @@ class NativeStorageService implements StorageService {
   @override
   Future<List<Reminder>> getRemindersByRecord(int recordId) {
     return _databaseHelper.getRemindersByRecord(recordId);
+  }
+
+  @override
+  Future<List<Reminder>> getRemindersByUser(int? userId) {
+    return _databaseHelper.getRemindersByUser(userId);
+  }
+
+  @override
+  Future<List<Reminder>> getIndependentRemindersByUser(int? userId) {
+    return _databaseHelper.getIndependentRemindersByUser(userId);
   }
 
   @override

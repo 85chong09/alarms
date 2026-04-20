@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 class Record {
   final int? id;
+  final int? userId;
   final int categoryId;
   final String title;
   final String? description;
@@ -11,6 +12,7 @@ class Record {
 
   Record({
     this.id,
+    this.userId,
     required this.categoryId,
     required this.title,
     this.description,
@@ -21,6 +23,7 @@ class Record {
 
   Record copyWith({
     int? id,
+    int? userId,
     int? categoryId,
     String? title,
     String? description,
@@ -30,6 +33,7 @@ class Record {
   }) {
     return Record(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       categoryId: categoryId ?? this.categoryId,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -42,6 +46,7 @@ class Record {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'categoryId': categoryId,
       'title': title,
       'description': description,
@@ -54,6 +59,7 @@ class Record {
   static Record fromMap(Map<String, dynamic> map) {
     return Record(
       id: map['id'],
+      userId: map['userId'],
       categoryId: map['categoryId'],
       title: map['title'],
       description: map['description'],

@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'providers/auth_provider.dart';
 import 'providers/reminder_provider.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 import 'services/notification_service.dart';
 import 'utils/platform_utils.dart' as platform;
 
@@ -81,14 +83,38 @@ class _MyAppState extends State<MyApp> {
     return FutureBuilder<void>(
       future: _initializationFuture,
       builder: (context, snapshot) {
-        return ChangeNotifierProvider(
-          create: (_) {
-            final provider = ReminderProvider(
-              storageService: platform.createStorageService(),
-            );
-            _reminderProvider = provider;
-            return provider;
-          },
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => AuthProvider(
+                storageService: platform.createStorageService(),
+              ),
+            ),
+            ChangeNotifierProxyProvider<AuthProvider, ReminderProvider>(
+              create: (_) => ReminderProvider(
+                storageService: platform.createStorageService(),
+              ),
+              update: (_, authProvider, previous) {
+                if (previous != null) {
+                  previous.setCurrentUser(authProvider.currentUser);
+                  if (authProvider.isAuthenticated) {
+                    previous.ensureDefaultCategories();
+                  }
+                  _reminderProvider = previous;
+                  return previous;
+                }
+                final newProvider = ReminderProvider(
+                  storageService: platform.createStorageService(),
+                );
+                newProvider.setCurrentUser(authProvider.currentUser);
+                if (authProvider.isAuthenticated) {
+                  newProvider.ensureDefaultCategories();
+                }
+                _reminderProvider = newProvider;
+                return newProvider;
+              },
+            ),
+          ],
           child: MaterialApp(
             title: '周期提醒助手',
             theme: ThemeData(
@@ -121,14 +147,28 @@ class _MyAppState extends State<MyApp> {
       return const _LoadingScreen();
     }
 
-    return Consumer<ReminderProvider>(
-      builder: (context, provider, child) {
-        if (!provider.isInitialized) {
-          if (provider.initializationError != null) {
+    return Consumer2<AuthProvider, ReminderProvider>(
+      builder: (context, authProvider, reminderProvider, child) {
+        if (!authProvider.isInitialized) {
+          if (authProvider.error != null) {
             return _ErrorScreen(
-              error: provider.initializationError!,
+              error: authProvider.error!,
+              onRetry: () {},
+            );
+          }
+          return const _LoadingScreen();
+        }
+
+        if (!authProvider.isAuthenticated) {
+          return const LoginScreen();
+        }
+
+        if (!reminderProvider.isInitialized) {
+          if (reminderProvider.initializationError != null) {
+            return _ErrorScreen(
+              error: reminderProvider.initializationError!,
               onRetry: () {
-                provider.retryInitialization();
+                reminderProvider.retryInitialization();
               },
             );
           }
@@ -136,7 +176,7 @@ class _MyAppState extends State<MyApp> {
         }
         
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          provider.checkAndUpdateTriggeredReminders();
+          reminderProvider.checkAndUpdateTriggeredReminders();
         });
         
         return const HomeScreen();

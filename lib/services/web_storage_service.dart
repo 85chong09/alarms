@@ -5,15 +5,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/category.dart';
 import '../models/record.dart';
 import '../models/reminder.dart';
+import '../models/user.dart';
 import 'storage_service.dart';
 
 class WebStorageService implements StorageService {
+  static const String _usersKey = 'users';
   static const String _categoriesKey = 'categories';
   static const String _recordsKey = 'records';
   static const String _remindersKey = 'reminders';
   static const String _initializedKey = 'initialized';
+  static const String _currentUserIdKey = 'currentUserId';
 
   SharedPreferences? _prefs;
+  int _nextUserId = 1;
   int _nextCategoryId = 1;
   int _nextRecordId = 1;
   int _nextReminderId = 1;
@@ -32,57 +36,23 @@ class WebStorageService implements StorageService {
   }
 
   Future<void> _initializeDefaultData() async {
-    final defaultCategories = [
-      Category(
-        id: 1,
-        name: '绿植',
-        type: CategoryType.plant,
-        icon: '🌿',
-        colorValue: 0xFF4CAF50,
-      ),
-      Category(
-        id: 2,
-        name: '花卉',
-        type: CategoryType.plant,
-        icon: '🌸',
-        colorValue: 0xFFE91E63,
-      ),
-      Category(
-        id: 3,
-        name: '宠物',
-        type: CategoryType.animal,
-        icon: '🐕',
-        colorValue: 0xFFFF9800,
-      ),
-      Category(
-        id: 4,
-        name: '家人',
-        type: CategoryType.person,
-        icon: '👨‍👩‍👧',
-        colorValue: 0xFF2196F3,
-      ),
-      Category(
-        id: 5,
-        name: '自己',
-        type: CategoryType.person,
-        icon: '🧑',
-        colorValue: 0xFF9C27B0,
-      ),
-    ];
+    _nextUserId = 1;
+    _nextCategoryId = 1;
+    _nextRecordId = 1;
+    _nextReminderId = 1;
 
-    _nextCategoryId = 6;
-
-    final categoriesJson = defaultCategories.map((c) => c.toMap()).toList();
-    await _prefs!.setStringList(
-      _categoriesKey,
-      categoriesJson.map((m) => json.encode(m)).toList(),
-    );
-
+    await _prefs!.setStringList(_usersKey, []);
+    await _prefs!.setStringList(_categoriesKey, []);
     await _prefs!.setStringList(_recordsKey, []);
     await _prefs!.setStringList(_remindersKey, []);
   }
 
   void _updateNextIds() {
+    final users = _getUsersFromPrefs();
+    if (users.isNotEmpty) {
+      _nextUserId = users.map((u) => u.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
+    }
+
     final categories = _getCategoriesFromPrefs();
     if (categories.isNotEmpty) {
       _nextCategoryId = categories.map((c) => c.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
@@ -97,6 +67,19 @@ class WebStorageService implements StorageService {
     if (reminders.isNotEmpty) {
       _nextReminderId = reminders.map((r) => r.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
     }
+  }
+
+  List<User> _getUsersFromPrefs() {
+    final jsonStrings = _prefs!.getStringList(_usersKey) ?? [];
+    return jsonStrings.map((s) {
+      final map = json.decode(s) as Map<String, dynamic>;
+      return User.fromMap(map);
+    }).toList();
+  }
+
+  Future<void> _saveUsersToPrefs(List<User> users) async {
+    final jsonStrings = users.map((u) => json.encode(u.toMap())).toList();
+    await _prefs!.setStringList(_usersKey, jsonStrings);
   }
 
   List<Category> _getCategoriesFromPrefs() {
@@ -142,6 +125,69 @@ class WebStorageService implements StorageService {
   Future<void> close() async {}
 
   @override
+  Future<int> insertUser(User user) async {
+    final users = _getUsersFromPrefs();
+    final newUser = user.copyWith(id: _nextUserId++);
+    users.add(newUser);
+    await _saveUsersToPrefs(users);
+    return newUser.id!;
+  }
+
+  @override
+  Future<User?> getUserById(int id) async {
+    final users = _getUsersFromPrefs();
+    try {
+      return users.firstWhere((u) => u.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  @override
+  Future<User?> getUserByUsername(String username) async {
+    final users = _getUsersFromPrefs();
+    try {
+      return users.firstWhere((u) => u.username.toLowerCase() == username.toLowerCase());
+    } catch (e) {
+      return null;
+    }
+  }
+
+  @override
+  Future<int> updateUser(User user) async {
+    final users = _getUsersFromPrefs();
+    final index = users.indexWhere((u) => u.id == user.id);
+    if (index != -1) {
+      users[index] = user.copyWith(updatedAt: DateTime.now());
+      await _saveUsersToPrefs(users);
+      return 1;
+    }
+    return 0;
+  }
+
+  @override
+  Future<int> deleteUser(int id) async {
+    final users = _getUsersFromPrefs();
+    final initialCount = users.length;
+    users.removeWhere((u) => u.id == id);
+    await _saveUsersToPrefs(users);
+    
+    final categories = _getCategoriesFromPrefs();
+    categories.removeWhere((c) => c.userId == id);
+    await _saveCategoriesToPrefs(categories);
+    
+    final records = _getRecordsFromPrefs();
+    records.removeWhere((r) => r.userId == id);
+    await _saveRecordsToPrefs(records);
+    
+    final reminders = _getRemindersFromPrefs();
+    reminders.removeWhere((r) => r.userId == id);
+    await _saveRemindersToPrefs(reminders);
+    
+    return initialCount - users.length;
+  }
+
+  @override
   Future<int> insertCategory(Category category) async {
     final categories = _getCategoriesFromPrefs();
     final newCategory = category.copyWith(id: _nextCategoryId++);
@@ -159,6 +205,12 @@ class WebStorageService implements StorageService {
   Future<List<Category>> getCategoriesByType(CategoryType type) async {
     final categories = _getCategoriesFromPrefs();
     return categories.where((c) => c.type == type).toList();
+  }
+
+  @override
+  Future<List<Category>> getCategoriesByUser(int? userId) async {
+    final categories = _getCategoriesFromPrefs();
+    return categories.where((c) => c.userId == userId).toList();
   }
 
   @override
@@ -186,7 +238,7 @@ class WebStorageService implements StorageService {
     await _saveRecordsToPrefs(records);
     
     final reminders = _getRemindersFromPrefs();
-    reminders.removeWhere((r) => recordsToDelete.contains(r.recordId));
+    reminders.removeWhere((r) => recordsToDelete.contains(r.recordId) || r.categoryId == id);
     await _saveRemindersToPrefs(reminders);
     
     return initialCount - categories.length;
@@ -212,6 +264,14 @@ class WebStorageService implements StorageService {
   Future<List<Record>> getRecordsByCategory(int categoryId) async {
     final records = _getRecordsFromPrefs();
     final filtered = records.where((r) => r.categoryId == categoryId).toList();
+    filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return filtered;
+  }
+
+  @override
+  Future<List<Record>> getRecordsByUser(int? userId) async {
+    final records = _getRecordsFromPrefs();
+    final filtered = records.where((r) => r.userId == userId).toList();
     filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return filtered;
   }
@@ -280,6 +340,22 @@ class WebStorageService implements StorageService {
   Future<List<Reminder>> getRemindersByRecord(int recordId) async {
     final reminders = _getRemindersFromPrefs();
     final filtered = reminders.where((r) => r.recordId == recordId).toList();
+    filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
+    return filtered;
+  }
+
+  @override
+  Future<List<Reminder>> getRemindersByUser(int? userId) async {
+    final reminders = _getRemindersFromPrefs();
+    final filtered = reminders.where((r) => r.userId == userId).toList();
+    filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
+    return filtered;
+  }
+
+  @override
+  Future<List<Reminder>> getIndependentRemindersByUser(int? userId) async {
+    final reminders = _getRemindersFromPrefs();
+    final filtered = reminders.where((r) => r.userId == userId && r.recordId == null).toList();
     filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
     return filtered;
   }

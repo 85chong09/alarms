@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/category.dart';
 import '../models/record.dart';
 import '../models/reminder.dart';
+import '../models/user.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -28,31 +29,47 @@ class DatabaseHelper {
     
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
+      CREATE TABLE users(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        passwordHash TEXT NOT NULL,
+        email TEXT,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT
+      )
+    ''');
+
+    await db.execute('''
       CREATE TABLE categories(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER,
         name TEXT NOT NULL,
         type INTEGER NOT NULL,
         icon TEXT,
-        colorValue INTEGER NOT NULL
+        colorValue INTEGER NOT NULL,
+        FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
       )
     ''');
 
     await db.execute('''
       CREATE TABLE records(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER,
         categoryId INTEGER NOT NULL,
         title TEXT NOT NULL,
         description TEXT,
         imagePath TEXT,
         createdAt TEXT NOT NULL,
         updatedAt TEXT,
+        FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (categoryId) REFERENCES categories(id) ON DELETE CASCADE
       )
     ''');
@@ -60,7 +77,9 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE reminders(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER,
         recordId INTEGER,
+        categoryId INTEGER,
         title TEXT NOT NULL,
         description TEXT,
         startTime TEXT NOT NULL,
@@ -69,50 +88,78 @@ class DatabaseHelper {
         isActive INTEGER NOT NULL,
         lastTriggered TEXT,
         createdAt TEXT NOT NULL,
-        FOREIGN KEY (recordId) REFERENCES records(id) ON DELETE CASCADE
+        FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (recordId) REFERENCES records(id) ON DELETE CASCADE,
+        FOREIGN KEY (categoryId) REFERENCES categories(id) ON DELETE SET NULL
       )
     ''');
-
-    await _insertDefaultCategories(db);
   }
 
-  Future<void> _insertDefaultCategories(Database db) async {
-    final defaultCategories = [
-      Category(
-        name: '绿植',
-        type: CategoryType.plant,
-        icon: '🌿',
-        colorValue: 0xFF4CAF50,
-      ),
-      Category(
-        name: '花卉',
-        type: CategoryType.plant,
-        icon: '🌸',
-        colorValue: 0xFFE91E63,
-      ),
-      Category(
-        name: '宠物',
-        type: CategoryType.animal,
-        icon: '🐕',
-        colorValue: 0xFFFF9800,
-      ),
-      Category(
-        name: '家人',
-        type: CategoryType.person,
-        icon: '👨‍👩‍👧',
-        colorValue: 0xFF2196F3,
-      ),
-      Category(
-        name: '自己',
-        type: CategoryType.person,
-        icon: '🧑',
-        colorValue: 0xFF9C27B0,
-      ),
-    ];
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('''
+        CREATE TABLE users(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          username TEXT NOT NULL UNIQUE,
+          passwordHash TEXT NOT NULL,
+          email TEXT,
+          createdAt TEXT NOT NULL,
+          updatedAt TEXT
+        )
+      ''');
 
-    for (var category in defaultCategories) {
-      await db.insert('categories', category.toMap());
+      await db.execute('ALTER TABLE categories ADD COLUMN userId INTEGER');
+      await db.execute('ALTER TABLE records ADD COLUMN userId INTEGER');
+      await db.execute('ALTER TABLE reminders ADD COLUMN userId INTEGER');
+      await db.execute('ALTER TABLE reminders ADD COLUMN categoryId INTEGER');
     }
+  }
+
+  Future<int> insertUser(User user) async {
+    final db = await database;
+    return await db.insert('users', user.toMap());
+  }
+
+  Future<User?> getUserById(int id) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (maps.isEmpty) return null;
+    return User.fromMap(maps.first);
+  }
+
+  Future<User?> getUserByUsername(String username) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'users',
+      where: 'LOWER(username) = LOWER(?)',
+      whereArgs: [username],
+    );
+    if (maps.isEmpty) return null;
+    return User.fromMap(maps.first);
+  }
+
+  Future<int> updateUser(User user) async {
+    final db = await database;
+    final updatedUser = user.copyWith(updatedAt: DateTime.now());
+    return await db.update(
+      'users',
+      updatedUser.toMap(),
+      where: 'id = ?',
+      whereArgs: [user.id],
+    );
+  }
+
+  Future<int> deleteUser(int id) async {
+    final db = await database;
+    return await db.delete(
+      'users',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<int> insertCategory(Category category) async {
@@ -132,6 +179,16 @@ class DatabaseHelper {
       'categories',
       where: 'type = ?',
       whereArgs: [type.index],
+    );
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
+  }
+
+  Future<List<Category>> getCategoriesByUser(int? userId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'categories',
+      where: 'userId = ?',
+      whereArgs: [userId],
     );
     return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
   }
@@ -175,6 +232,17 @@ class DatabaseHelper {
       'records',
       where: 'categoryId = ?',
       whereArgs: [categoryId],
+      orderBy: 'createdAt DESC',
+    );
+    return List.generate(maps.length, (i) => Record.fromMap(maps[i]));
+  }
+
+  Future<List<Record>> getRecordsByUser(int? userId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'records',
+      where: 'userId = ?',
+      whereArgs: [userId],
       orderBy: 'createdAt DESC',
     );
     return List.generate(maps.length, (i) => Record.fromMap(maps[i]));
@@ -241,6 +309,28 @@ class DatabaseHelper {
       'reminders',
       where: 'recordId = ?',
       whereArgs: [recordId],
+      orderBy: 'startTime ASC',
+    );
+    return List.generate(maps.length, (i) => Reminder.fromMap(maps[i]));
+  }
+
+  Future<List<Reminder>> getRemindersByUser(int? userId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'reminders',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'startTime ASC',
+    );
+    return List.generate(maps.length, (i) => Reminder.fromMap(maps[i]));
+  }
+
+  Future<List<Reminder>> getIndependentRemindersByUser(int? userId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'reminders',
+      where: 'userId = ? AND recordId IS NULL',
+      whereArgs: [userId],
       orderBy: 'startTime ASC',
     );
     return List.generate(maps.length, (i) => Reminder.fromMap(maps[i]));

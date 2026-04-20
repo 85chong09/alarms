@@ -2,7 +2,9 @@ import 'package:intl/intl.dart';
 
 class Reminder {
   final int? id;
+  final int? userId;
   final int? recordId;
+  final int? categoryId;
   final String title;
   final String? description;
   final DateTime startTime;
@@ -14,7 +16,9 @@ class Reminder {
 
   Reminder({
     this.id,
+    this.userId,
     this.recordId,
+    this.categoryId,
     required this.title,
     this.description,
     required this.startTime,
@@ -27,7 +31,9 @@ class Reminder {
 
   Reminder copyWith({
     int? id,
+    int? userId,
     int? recordId,
+    int? categoryId,
     String? title,
     String? description,
     DateTime? startTime,
@@ -39,7 +45,9 @@ class Reminder {
   }) {
     return Reminder(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       recordId: recordId ?? this.recordId,
+      categoryId: categoryId ?? this.categoryId,
       title: title ?? this.title,
       description: description ?? this.description,
       startTime: startTime ?? this.startTime,
@@ -54,7 +62,9 @@ class Reminder {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'recordId': recordId,
+      'categoryId': categoryId,
       'title': title,
       'description': description,
       'startTime': startTime.toIso8601String(),
@@ -69,7 +79,9 @@ class Reminder {
   static Reminder fromMap(Map<String, dynamic> map) {
     return Reminder(
       id: map['id'],
+      userId: map['userId'],
       recordId: map['recordId'],
+      categoryId: map['categoryId'],
       title: map['title'],
       description: map['description'],
       startTime: DateTime.parse(map['startTime']),
@@ -117,6 +129,10 @@ class Reminder {
       case ReminderRepeatInterval.years:
         return Duration(days: repeatValue * 365);
     }
+  }
+
+  bool get isIndependentReminder {
+    return recordId == null;
   }
 }
 

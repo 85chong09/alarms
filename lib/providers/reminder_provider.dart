@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../models/category.dart';
 import '../models/record.dart';
 import '../models/reminder.dart';
+import '../models/user.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../utils/platform_utils.dart' as platform;
@@ -18,6 +19,7 @@ class ReminderProvider with ChangeNotifier {
   final NotificationService _notificationService = NotificationService();
   final ImagePicker _imagePicker = ImagePicker();
 
+  User? _currentUser;
   List<Category> _categories = [];
   List<Record> _records = [];
   List<Reminder> _reminders = [];
@@ -31,16 +33,22 @@ class ReminderProvider with ChangeNotifier {
   String? get initializationError => _initializationError;
   bool get isWeb => platform.isWeb;
   bool get supportsNotifications => !platform.isWeb;
+  User? get currentUser => _currentUser;
+  int? get currentUserId => _currentUser?.id;
 
   ReminderProvider({required StorageService storageService})
       : _storageService = storageService {
     _initialize();
   }
 
+  void setCurrentUser(User? user) {
+    _currentUser = user;
+    _loadAllData();
+  }
+
   Future<void> _initialize() async {
     try {
       await _storageService.init();
-      await _loadAllData();
       _isInitialized = true;
       _initializationError = null;
     } catch (e) {
@@ -60,34 +68,77 @@ class ReminderProvider with ChangeNotifier {
   }
 
   Future<void> _loadCategories() async {
-    _categories = await _storageService.getCategories();
+    if (_currentUser != null) {
+      _categories = await _storageService.getCategoriesByUser(_currentUser!.id);
+    } else {
+      _categories = await _storageService.getCategories();
+    }
     notifyListeners();
   }
 
   Future<void> _loadRecords() async {
-    _records = await _storageService.getRecords();
+    if (_currentUser != null) {
+      _records = await _storageService.getRecordsByUser(_currentUser!.id);
+    } else {
+      _records = await _storageService.getRecords();
+    }
     notifyListeners();
   }
 
   Future<void> _loadReminders() async {
-    _reminders = await _storageService.getReminders();
+    if (_currentUser != null) {
+      _reminders = await _storageService.getRemindersByUser(_currentUser!.id);
+    } else {
+      _reminders = await _storageService.getReminders();
+    }
     notifyListeners();
   }
 
-  Future<void> addCategory(Category category) async {
-    await _storageService.insertCategory(category);
-    await _loadCategories();
-  }
+  Future<void> ensureDefaultCategories() async {
+    if (_currentUser == null) return;
+    if (_categories.isNotEmpty) return;
 
-  Future<void> updateCategory(Category category) async {
-    await _storageService.updateCategory(category);
-    await _loadCategories();
-  }
+    final defaultCategories = [
+      Category(
+        userId: _currentUser!.id,
+        name: '绿植',
+        type: CategoryType.plant,
+        icon: '🌿',
+        colorValue: 0xFF4CAF50,
+      ),
+      Category(
+        userId: _currentUser!.id,
+        name: '花卉',
+        type: CategoryType.plant,
+        icon: '🌸',
+        colorValue: 0xFFE91E63,
+      ),
+      Category(
+        userId: _currentUser!.id,
+        name: '宠物',
+        type: CategoryType.animal,
+        icon: '🐕',
+        colorValue: 0xFFFF9800,
+      ),
+      Category(
+        userId: _currentUser!.id,
+        name: '家人',
+        type: CategoryType.person,
+        icon: '👨‍👩‍👧',
+        colorValue: 0xFF2196F3,
+      ),
+      Category(
+        userId: _currentUser!.id,
+        name: '自己',
+        type: CategoryType.person,
+        icon: '🧑',
+        colorValue: 0xFF9C27B0,
+      ),
+    ];
 
-  Future<void> deleteCategory(int id) async {
-    await _storageService.deleteCategory(id);
-    await _loadCategories();
-    await _loadRecords();
+    for (var category in defaultCategories) {
+      await addCategory(category);
+    }
   }
 
   Future<String?> pickImage() async {
@@ -162,8 +213,26 @@ class ReminderProvider with ChangeNotifier {
     }
   }
 
+  Future<void> addCategory(Category category) async {
+    final categoryWithUser = category.copyWith(userId: currentUserId);
+    await _storageService.insertCategory(categoryWithUser);
+    await _loadCategories();
+  }
+
+  Future<void> updateCategory(Category category) async {
+    await _storageService.updateCategory(category);
+    await _loadCategories();
+  }
+
+  Future<void> deleteCategory(int id) async {
+    await _storageService.deleteCategory(id);
+    await _loadCategories();
+    await _loadRecords();
+  }
+
   Future<void> addRecord(Record record) async {
-    await _storageService.insertRecord(record);
+    final recordWithUser = record.copyWith(userId: currentUserId);
+    await _storageService.insertRecord(recordWithUser);
     await _loadRecords();
   }
 
@@ -184,12 +253,13 @@ class ReminderProvider with ChangeNotifier {
   }
 
   Future<void> addReminder(Reminder reminder) async {
-    final id = await _storageService.insertReminder(reminder);
+    final reminderWithUser = reminder.copyWith(userId: currentUserId);
+    final id = await _storageService.insertReminder(reminderWithUser);
     await _loadReminders();
     
     if (reminder.isActive && supportsNotifications) {
       try {
-        final reminderWithId = reminder.copyWith(id: id);
+        final reminderWithId = reminderWithUser.copyWith(id: id);
         await _notificationService.scheduleNotification(reminderWithId);
       } catch (e) {
         debugPrint('调度通知失败: $e');
@@ -278,6 +348,10 @@ class ReminderProvider with ChangeNotifier {
 
   List<Reminder> getRemindersByRecord(int recordId) {
     return _reminders.where((Reminder reminder) => reminder.recordId == recordId).toList();
+  }
+
+  List<Reminder> getIndependentReminders() {
+    return _reminders.where((Reminder reminder) => reminder.recordId == null).toList();
   }
 
   Category? getCategoryById(int id) {

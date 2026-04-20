@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../models/category.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 
 class AddEditReminderScreen extends StatefulWidget {
   final int? recordId;
   final Reminder? reminder;
+  final bool isIndependentReminder;
 
   const AddEditReminderScreen({
     super.key,
     this.recordId,
     this.reminder,
+    this.isIndependentReminder = false,
   });
 
   @override
@@ -27,7 +30,11 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   late int _intervalValue;
   late DateTime _selectedDateTime;
   late bool _isActive;
+  Category? _selectedCategory;
   bool _isSaving = false;
+
+  bool get _isCreatingIndependentReminder =>
+      widget.isIndependentReminder || widget.reminder?.recordId == null;
 
   @override
   void initState() {
@@ -38,6 +45,11 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     _intervalValue = widget.reminder?.repeatValue ?? 1;
     _selectedDateTime = widget.reminder?.startTime ?? DateTime.now().add(const Duration(hours: 1));
     _isActive = widget.reminder?.isActive ?? true;
+    
+    if (widget.reminder?.categoryId != null) {
+      final provider = Provider.of<ReminderProvider>(context, listen: false);
+      _selectedCategory = provider.getCategoryById(widget.reminder!.categoryId!);
+    }
   }
 
   @override
@@ -51,7 +63,9 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.reminder == null ? '添加提醒' : '编辑提醒'),
+        title: Text(widget.reminder == null 
+            ? (_isCreatingIndependentReminder ? '添加周期提醒' : '添加提醒')
+            : '编辑提醒'),
         actions: [
           if (widget.reminder != null)
             IconButton(
@@ -67,6 +81,15 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_isCreatingIndependentReminder) ...[
+              const Text(
+                '选择分类（可选）',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              _buildCategorySelector(),
+              const SizedBox(height: 24),
+            ],
             TextFormField(
               controller: _titleController,
               decoration: const InputDecoration(
@@ -131,6 +154,79 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
               )
             : const Icon(Icons.save),
         label: Text(widget.reminder == null ? '保存' : '更新'),
+      ),
+    );
+  }
+
+  Widget _buildCategorySelector() {
+    return Consumer<ReminderProvider>(
+      builder: (context, provider, child) {
+        final categories = provider.categories;
+        
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (categories.isEmpty)
+                  const Center(child: Text('暂无分类，请先在分类管理中添加分类'))
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildCategoryChip(null, '不绑定分类'),
+                      ...categories.map((category) => _buildCategoryChip(category, category.name)),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryChip(Category? category, String label) {
+    final isSelected = _selectedCategory == category;
+    
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedCategory = category;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (category != null ? Color(category.colorValue) : Colors.teal)
+              : Colors.grey[200],
+          borderRadius: BorderRadius.circular(20),
+          border: isSelected
+              ? Border.all(
+                  color: category != null ? Color(category.colorValue) : Colors.teal,
+                  width: 2,
+                )
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (category != null) ...[
+              Text(category.icon ?? category.type.defaultIcon),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.black87,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -315,12 +411,14 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
           repeatInterval: _selectedInterval,
           repeatValue: _intervalValue,
           isActive: _isActive,
+          categoryId: _selectedCategory?.id,
         );
 
         await provider.updateReminder(updatedReminder);
       } else {
         final newReminder = Reminder(
-          recordId: widget.recordId,
+          recordId: _isCreatingIndependentReminder ? null : widget.recordId,
+          categoryId: _selectedCategory?.id,
           title: _titleController.text.trim(),
           description: _descriptionController.text.trim().isNotEmpty
               ? _descriptionController.text.trim()

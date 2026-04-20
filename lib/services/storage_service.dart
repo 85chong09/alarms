@@ -1,5 +1,5 @@
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../models/user.dart';
 
@@ -20,12 +20,12 @@ abstract class StorageService {
   Future<int> updateCategory(Category category);
   Future<int> deleteCategory(int id);
 
-  Future<int> insertRecord(Record record);
-  Future<List<Record>> getRecords();
-  Future<List<Record>> getRecordsByCategory(int categoryId);
-  Future<List<Record>> getRecordsByUser(int? userId);
-  Future<Record?> getRecordById(int id);
-  Future<int> updateRecord(Record record);
+  Future<int> insertRecord(Entry entry);
+  Future<List<Entry>> getRecords();
+  Future<List<Entry>> getRecordsByCategory(int categoryId);
+  Future<List<Entry>> getRecordsByUser(int? userId);
+  Future<Entry?> getRecordById(int id);
+  Future<int> updateRecord(Entry entry);
   Future<int> deleteRecord(int id);
 
   Future<int> insertReminder(Reminder reminder);

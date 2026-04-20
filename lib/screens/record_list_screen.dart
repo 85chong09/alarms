@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 import 'add_edit_record_screen.dart';
@@ -100,7 +100,7 @@ class _RecordListScreenState extends State<RecordListScreen> {
 }
 
 class _RecordListItem extends StatelessWidget {
-  final Record record;
+  final Entry record;
   final Category category;
 
   const _RecordListItem({

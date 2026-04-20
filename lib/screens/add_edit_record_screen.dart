@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 import 'add_edit_reminder_screen.dart';
 
 class AddEditRecordScreen extends StatefulWidget {
   final int categoryId;
-  final Record? record;
+  final Entry? record;
 
   const AddEditRecordScreen({
     super.key,
@@ -327,7 +327,7 @@ class _AddEditRecordScreenState extends State<AddEditRecordScreen> {
 
         await provider.updateRecord(updatedRecord);
       } else {
-        final newRecord = Record(
+        final newRecord = Entry(
           categoryId: widget.categoryId,
           title: _titleController.text.trim(),
           description: _descriptionController.text.trim().isNotEmpty

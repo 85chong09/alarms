@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../models/user.dart';
 import '../services/notification_service.dart';
@@ -21,13 +21,13 @@ class ReminderProvider with ChangeNotifier {
 
   User? _currentUser;
   List<Category> _categories = [];
-  List<Record> _records = [];
+  List<Entry> _entries = [];
   List<Reminder> _reminders = [];
   bool _isInitialized = false;
   String? _initializationError;
 
   List<Category> get categories => List.unmodifiable(_categories);
-  List<Record> get records => List.unmodifiable(_records);
+  List<Entry> get entries => List.unmodifiable(_entries);
   List<Reminder> get reminders => List.unmodifiable(_reminders);
   bool get isInitialized => _isInitialized;
   String? get initializationError => _initializationError;
@@ -62,7 +62,7 @@ class ReminderProvider with ChangeNotifier {
   Future<void> _loadAllData() async {
     await Future.wait([
       _loadCategories(),
-      _loadRecords(),
+      _loadEntries(),
       _loadReminders(),
     ]);
   }
@@ -76,11 +76,11 @@ class ReminderProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _loadRecords() async {
+  Future<void> _loadEntries() async {
     if (_currentUser != null) {
-      _records = await _storageService.getRecordsByUser(_currentUser!.id);
+      _entries = await _storageService.getRecordsByUser(_currentUser!.id);
     } else {
-      _records = await _storageService.getRecords();
+      _entries = await _storageService.getRecords();
     }
     notifyListeners();
   }
@@ -227,28 +227,28 @@ class ReminderProvider with ChangeNotifier {
   Future<void> deleteCategory(int id) async {
     await _storageService.deleteCategory(id);
     await _loadCategories();
-    await _loadRecords();
+    await _loadEntries();
   }
 
-  Future<void> addRecord(Record record) async {
-    final recordWithUser = record.copyWith(userId: currentUserId);
-    await _storageService.insertRecord(recordWithUser);
-    await _loadRecords();
+  Future<void> addRecord(Entry entry) async {
+    final entryWithUser = entry.copyWith(userId: currentUserId);
+    await _storageService.insertRecord(entryWithUser);
+    await _loadEntries();
   }
 
-  Future<void> updateRecord(Record record) async {
-    await _storageService.updateRecord(record);
-    await _loadRecords();
+  Future<void> updateRecord(Entry entry) async {
+    await _storageService.updateRecord(entry);
+    await _loadEntries();
   }
 
   Future<void> deleteRecord(int id) async {
-    final record = await _storageService.getRecordById(id);
-    if (record != null && record.imagePath != null) {
-      await deleteImage(record.imagePath);
+    final entry = await _storageService.getRecordById(id);
+    if (entry != null && entry.imagePath != null) {
+      await deleteImage(entry.imagePath);
     }
     
     await _storageService.deleteRecord(id);
-    await _loadRecords();
+    await _loadEntries();
     await _loadReminders();
   }
 
@@ -342,8 +342,8 @@ class ReminderProvider with ChangeNotifier {
     return _categories.where((Category category) => category.type == type).toList();
   }
 
-  List<Record> getRecordsByCategory(int categoryId) {
-    return _records.where((Record record) => record.categoryId == categoryId).toList();
+  List<Entry> getRecordsByCategory(int categoryId) {
+    return _entries.where((Entry entry) => entry.categoryId == categoryId).toList();
   }
 
   List<Reminder> getRemindersByRecord(int recordId) {
@@ -362,9 +362,9 @@ class ReminderProvider with ChangeNotifier {
     }
   }
 
-  Record? getRecordById(int id) {
+  Entry? getRecordById(int id) {
     try {
-      return _records.firstWhere((Record record) => record.id == id);
+      return _entries.firstWhere((Entry entry) => entry.id == id);
     } catch (e) {
       return null;
     }

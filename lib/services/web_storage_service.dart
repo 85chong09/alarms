@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../models/user.dart';
 import 'storage_service.dart';
@@ -95,16 +95,16 @@ class WebStorageService implements StorageService {
     await _prefs!.setStringList(_categoriesKey, jsonStrings);
   }
 
-  List<Record> _getRecordsFromPrefs() {
+  List<Entry> _getRecordsFromPrefs() {
     final jsonStrings = _prefs!.getStringList(_recordsKey) ?? [];
     return jsonStrings.map((s) {
       final map = json.decode(s) as Map<String, dynamic>;
-      return Record.fromMap(map);
+      return Entry.fromMap(map);
     }).toList();
   }
 
-  Future<void> _saveRecordsToPrefs(List<Record> records) async {
-    final jsonStrings = records.map((r) => json.encode(r.toMap())).toList();
+  Future<void> _saveRecordsToPrefs(List<Entry> entries) async {
+    final jsonStrings = entries.map((r) => json.encode(r.toMap())).toList();
     await _prefs!.setStringList(_recordsKey, jsonStrings);
   }
 
@@ -245,23 +245,23 @@ class WebStorageService implements StorageService {
   }
 
   @override
-  Future<int> insertRecord(Record record) async {
+  Future<int> insertRecord(Entry entry) async {
     final records = _getRecordsFromPrefs();
-    final newRecord = record.copyWith(id: _nextRecordId++);
-    records.add(newRecord);
+    final newEntry = entry.copyWith(id: _nextRecordId++);
+    records.add(newEntry);
     await _saveRecordsToPrefs(records);
-    return newRecord.id!;
+    return newEntry.id!;
   }
 
   @override
-  Future<List<Record>> getRecords() async {
+  Future<List<Entry>> getRecords() async {
     final records = _getRecordsFromPrefs();
     records.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return records;
   }
 
   @override
-  Future<List<Record>> getRecordsByCategory(int categoryId) async {
+  Future<List<Entry>> getRecordsByCategory(int categoryId) async {
     final records = _getRecordsFromPrefs();
     final filtered = records.where((r) => r.categoryId == categoryId).toList();
     filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -269,7 +269,7 @@ class WebStorageService implements StorageService {
   }
 
   @override
-  Future<List<Record>> getRecordsByUser(int? userId) async {
+  Future<List<Entry>> getRecordsByUser(int? userId) async {
     final records = _getRecordsFromPrefs();
     final filtered = records.where((r) => r.userId == userId).toList();
     filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -277,7 +277,7 @@ class WebStorageService implements StorageService {
   }
 
   @override
-  Future<Record?> getRecordById(int id) async {
+  Future<Entry?> getRecordById(int id) async {
     final records = _getRecordsFromPrefs();
     try {
       return records.firstWhere((r) => r.id == id);
@@ -287,11 +287,11 @@ class WebStorageService implements StorageService {
   }
 
   @override
-  Future<int> updateRecord(Record record) async {
+  Future<int> updateRecord(Entry entry) async {
     final records = _getRecordsFromPrefs();
-    final index = records.indexWhere((r) => r.id == record.id);
+    final index = records.indexWhere((r) => r.id == entry.id);
     if (index != -1) {
-      records[index] = record.copyWith(updatedAt: DateTime.now());
+      records[index] = entry.copyWith(updatedAt: DateTime.now());
       await _saveRecordsToPrefs(records);
       return 1;
     }

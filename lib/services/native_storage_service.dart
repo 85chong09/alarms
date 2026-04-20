@@ -1,6 +1,6 @@
 import '../database/database_helper.dart';
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../models/user.dart';
 import 'storage_service.dart';
@@ -74,33 +74,33 @@ class NativeStorageService implements StorageService {
   }
 
   @override
-  Future<int> insertRecord(Record record) {
-    return _databaseHelper.insertRecord(record);
+  Future<int> insertRecord(Entry entry) {
+    return _databaseHelper.insertRecord(entry);
   }
 
   @override
-  Future<List<Record>> getRecords() {
+  Future<List<Entry>> getRecords() {
     return _databaseHelper.getRecords();
   }
 
   @override
-  Future<List<Record>> getRecordsByCategory(int categoryId) {
+  Future<List<Entry>> getRecordsByCategory(int categoryId) {
     return _databaseHelper.getRecordsByCategory(categoryId);
   }
 
   @override
-  Future<List<Record>> getRecordsByUser(int? userId) {
+  Future<List<Entry>> getRecordsByUser(int? userId) {
     return _databaseHelper.getRecordsByUser(userId);
   }
 
   @override
-  Future<Record?> getRecordById(int id) {
+  Future<Entry?> getRecordById(int id) {
     return _databaseHelper.getRecordById(id);
   }
 
   @override
-  Future<int> updateRecord(Record record) {
-    return _databaseHelper.updateRecord(record);
+  Future<int> updateRecord(Entry entry) {
+    return _databaseHelper.updateRecord(entry);
   }
 
   @override

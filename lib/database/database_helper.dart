@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../models/user.dart';
 
@@ -212,21 +212,21 @@ class DatabaseHelper {
     );
   }
 
-  Future<int> insertRecord(Record record) async {
+  Future<int> insertRecord(Entry entry) async {
     final db = await database;
-    return await db.insert('records', record.toMap());
+    return await db.insert('records', entry.toMap());
   }
 
-  Future<List<Record>> getRecords() async {
+  Future<List<Entry>> getRecords() async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'records',
       orderBy: 'createdAt DESC',
     );
-    return List.generate(maps.length, (i) => Record.fromMap(maps[i]));
+    return List.generate(maps.length, (i) => Entry.fromMap(maps[i]));
   }
 
-  Future<List<Record>> getRecordsByCategory(int categoryId) async {
+  Future<List<Entry>> getRecordsByCategory(int categoryId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'records',
@@ -234,10 +234,10 @@ class DatabaseHelper {
       whereArgs: [categoryId],
       orderBy: 'createdAt DESC',
     );
-    return List.generate(maps.length, (i) => Record.fromMap(maps[i]));
+    return List.generate(maps.length, (i) => Entry.fromMap(maps[i]));
   }
 
-  Future<List<Record>> getRecordsByUser(int? userId) async {
+  Future<List<Entry>> getRecordsByUser(int? userId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'records',
@@ -245,10 +245,10 @@ class DatabaseHelper {
       whereArgs: [userId],
       orderBy: 'createdAt DESC',
     );
-    return List.generate(maps.length, (i) => Record.fromMap(maps[i]));
+    return List.generate(maps.length, (i) => Entry.fromMap(maps[i]));
   }
 
-  Future<Record?> getRecordById(int id) async {
+  Future<Entry?> getRecordById(int id) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'records',
@@ -256,17 +256,17 @@ class DatabaseHelper {
       whereArgs: [id],
     );
     if (maps.isEmpty) return null;
-    return Record.fromMap(maps.first);
+    return Entry.fromMap(maps.first);
   }
 
-  Future<int> updateRecord(Record record) async {
+  Future<int> updateRecord(Entry entry) async {
     final db = await database;
-    final updatedRecord = record.copyWith(updatedAt: DateTime.now());
+    final updatedEntry = entry.copyWith(updatedAt: DateTime.now());
     return await db.update(
       'records',
-      updatedRecord.toMap(),
+      updatedEntry.toMap(),
       where: 'id = ?',
-      whereArgs: [record.id],
+      whereArgs: [entry.id],
     );
   }
 

@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../models/category.dart';
-import '../models/record.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 import 'add_edit_record_screen.dart';
@@ -273,7 +273,7 @@ class _CategoryTabContent extends StatelessWidget {
       builder: (context, provider, child) {
         final categories = provider.getCategoriesByType(categoryType);
         
-        List<Record> allRecords = [];
+        List<Entry> allRecords = [];
         for (var category in categories) {
           final records = provider.getRecordsByCategory(category.id!);
           allRecords.addAll(records);
@@ -357,7 +357,7 @@ class _CategoryTabContent extends StatelessWidget {
 }
 
 class _RecordListItem extends StatelessWidget {
-  final Record record;
+  final Entry record;
   final Category? category;
   final List<Reminder> reminders;
 

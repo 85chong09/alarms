@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/category.dart';
+import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 import 'add_edit_reminder_screen.dart';
@@ -367,7 +368,7 @@ class _ReminderCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTitleColumn(Category? category, Record? record) {
+  Widget _buildTitleColumn(Category? category, Entry? record) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,

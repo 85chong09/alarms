@@ -9,7 +9,12 @@ import '../providers/reminder_provider.dart';
 import 'add_edit_reminder_screen.dart';
 
 class ReminderListScreen extends StatefulWidget {
-  const ReminderListScreen({super.key});
+  final String searchQuery;
+
+  const ReminderListScreen({
+    super.key,
+    this.searchQuery = '',
+  });
 
   @override
   State<ReminderListScreen> createState() => _ReminderListScreenState();
@@ -22,15 +27,36 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('提醒列表'),
-        centerTitle: true,
-      ),
       body: Consumer<ReminderProvider>(
         builder: (context, provider, child) {
           final allReminders = provider.reminders;
           
           var filteredReminders = allReminders;
+          
+          if (widget.searchQuery.isNotEmpty) {
+            final queryLower = widget.searchQuery.toLowerCase();
+            filteredReminders = filteredReminders.where((r) {
+              if (r.title.toLowerCase().contains(queryLower)) return true;
+              if (r.description?.toLowerCase().contains(queryLower) ?? false) return true;
+              
+              if (r.recordId != null) {
+                final record = provider.getRecordById(r.recordId!);
+                if (record != null) {
+                  if (record.title.toLowerCase().contains(queryLower)) return true;
+                  if (record.description?.toLowerCase().contains(queryLower) ?? false) return true;
+                }
+              }
+              
+              if (r.categoryId != null) {
+                final category = provider.getCategoryById(r.categoryId!);
+                if (category != null && category.name.toLowerCase().contains(queryLower)) {
+                  return true;
+                }
+              }
+              
+              return false;
+            }).toList();
+          }
           
           if (_selectedCategoryId != null) {
             filteredReminders = filteredReminders.where((r) {
@@ -102,19 +128,6 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
             ],
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AddEditReminderScreen(
-                isIndependentReminder: true,
-              ),
-            ),
-          );
-        },
-        child: const Icon(Icons.add),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../models/entry.dart';
 import '../models/reminder.dart';
 import '../providers/reminder_provider.dart';
 import 'add_edit_record_screen.dart';
+import 'add_edit_reminder_screen.dart';
 import 'category_management_screen.dart';
 import 'record_list_screen.dart';
 import 'reminder_list_screen.dart';
@@ -137,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final isReminderTab = _selectedIndex == 1;
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('周期提醒助手'),
@@ -155,7 +158,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(112),
+          preferredSize: isReminderTab
+              ? const Size.fromHeight(64)
+              : const Size.fromHeight(112),
           child: Column(
             children: [
               Padding(
@@ -163,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: '搜索记录...',
+                    hintText: isReminderTab ? '搜索提醒...' : '搜索记录...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -181,32 +186,59 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                 ),
               ),
-              TabBar(
-                controller: _tabController,
-                isScrollable: false,
-                labelColor: Theme.of(context).primaryColor,
-                unselectedLabelColor: Colors.grey,
-                indicatorColor: Theme.of(context).primaryColor,
-                indicatorWeight: 3,
-                tabs: [
-                  _buildTab(CategoryType.plant),
-                  _buildTab(CategoryType.animal),
-                  _buildTab(CategoryType.person),
-                ],
-              ),
+              if (!isReminderTab)
+                TabBar(
+                  controller: _tabController,
+                  isScrollable: false,
+                  labelColor: Theme.of(context).primaryColor,
+                  unselectedLabelColor: Colors.grey,
+                  indicatorColor: Theme.of(context).primaryColor,
+                  indicatorWeight: 3,
+                  tabs: [
+                    _buildTab(CategoryType.plant),
+                    _buildTab(CategoryType.animal),
+                    _buildTab(CategoryType.person),
+                  ],
+                ),
+              if (isReminderTab)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: const Text(
+                    '提醒列表',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ),
       body: _selectedIndex == 0
           ? _buildCategoriesTabView()
-          : const ReminderListScreen(),
+          : ReminderListScreen(searchQuery: _searchQuery),
       floatingActionButton: _selectedIndex == 0 && _searchQuery.isEmpty
           ? FloatingActionButton(
               onPressed: _showAddRecordDialog,
               child: const Icon(Icons.add),
             )
-          : null,
+          : _selectedIndex == 1 && _searchQuery.isEmpty
+              ? FloatingActionButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AddEditReminderScreen(
+                          isIndependentReminder: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Icon(Icons.add),
+                )
+              : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) {

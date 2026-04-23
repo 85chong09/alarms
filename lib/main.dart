@@ -99,7 +99,6 @@ class _MyAppState extends State<MyApp> {
                   previous.setCurrentUser(authProvider.currentUser);
                   if (authProvider.isAuthenticated) {
                     previous.ensureDefaultCategories();
-                    previous.ensureMockData();
                   }
                   _reminderProvider = previous;
                   return previous;
@@ -110,7 +109,6 @@ class _MyAppState extends State<MyApp> {
                 newProvider.setCurrentUser(authProvider.currentUser);
                 if (authProvider.isAuthenticated) {
                   newProvider.ensureDefaultCategories();
-                  newProvider.ensureMockData();
                 }
                 _reminderProvider = newProvider;
                 return newProvider;

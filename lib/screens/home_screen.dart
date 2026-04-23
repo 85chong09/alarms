@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     
     return Scaffold(
       appBar: AppBar(
-        title: const Text('周期提醒助手'),
+        title: Text(isReminderTab ? '提醒列表' : '周期提醒助手'),
         centerTitle: true,
         actions: [
           IconButton(
@@ -158,66 +158,34 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: isReminderTab
-              ? const Size.fromHeight(64)
-              : const Size.fromHeight(112),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: isReminderTab ? '搜索提醒...' : '搜索记录...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: _clearSearch,
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                  ),
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: isReminderTab ? '搜索提醒...' : '搜索记录...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: _clearSearch,
+                      )
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
                 ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
               ),
-              if (!isReminderTab)
-                TabBar(
-                  controller: _tabController,
-                  isScrollable: false,
-                  labelColor: Theme.of(context).primaryColor,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Theme.of(context).primaryColor,
-                  indicatorWeight: 3,
-                  tabs: [
-                    _buildTab(CategoryType.plant),
-                    _buildTab(CategoryType.animal),
-                    _buildTab(CategoryType.person),
-                  ],
-                ),
-              if (isReminderTab)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: const Text(
-                    '提醒列表',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
       body: _selectedIndex == 0
-          ? _buildCategoriesTabView()
+          ? _buildCategoriesWithTabBar()
           : ReminderListScreen(searchQuery: _searchQuery),
       floatingActionButton: _selectedIndex == 0 && _searchQuery.isEmpty
           ? FloatingActionButton(
@@ -270,6 +238,29 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           Text(type.displayName),
         ],
       ),
+    );
+  }
+
+  Widget _buildCategoriesWithTabBar() {
+    return Column(
+      children: [
+        TabBar(
+          controller: _tabController,
+          isScrollable: false,
+          labelColor: Theme.of(context).primaryColor,
+          unselectedLabelColor: Colors.grey,
+          indicatorColor: Theme.of(context).primaryColor,
+          indicatorWeight: 3,
+          tabs: [
+            _buildTab(CategoryType.plant),
+            _buildTab(CategoryType.animal),
+            _buildTab(CategoryType.person),
+          ],
+        ),
+        Expanded(
+          child: _buildCategoriesTabView(),
+        ),
+      ],
     );
   }
 

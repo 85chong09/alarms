@@ -204,7 +204,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -244,25 +244,26 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.notifications_none,
+            widget.searchQuery.isNotEmpty ? Icons.search_off : Icons.notifications_none,
             size: 64,
             color: Colors.grey[400],
           ),
           const SizedBox(height: 16),
           Text(
-            '暂无提醒',
+            widget.searchQuery.isNotEmpty ? '未找到匹配的提醒' : '暂无提醒',
             style: TextStyle(
               fontSize: 18,
               color: Colors.grey[600],
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            '点击右下角按钮添加新提醒',
-            style: TextStyle(
-              color: Colors.grey[500],
+          if (widget.searchQuery.isEmpty)
+            Text(
+              '点击右下角按钮添加新提醒',
+              style: TextStyle(
+                color: Colors.grey[500],
+              ),
             ),
-          ),
         ],
       ),
     );

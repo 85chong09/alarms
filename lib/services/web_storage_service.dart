@@ -9,12 +9,13 @@ import '../models/user.dart';
 import 'storage_service.dart';
 
 class WebStorageService implements StorageService {
-  static const String _usersKey = 'users';
-  static const String _categoriesKey = 'categories';
-  static const String _recordsKey = 'records';
-  static const String _remindersKey = 'reminders';
-  static const String _initializedKey = 'initialized';
-  static const String _currentUserIdKey = 'currentUserId';
+  static const String _usersKey = 'lifecycle_reminder_users';
+  static const String _categoriesKey = 'lifecycle_reminder_categories';
+  static const String _recordsKey = 'lifecycle_reminder_records';
+  static const String _remindersKey = 'lifecycle_reminder_reminders';
+  static const String _storageVersionKey = 'lifecycle_reminder_storage_version';
+
+  static const int _currentVersion = 1;
 
   SharedPreferences? _prefs;
   int _nextUserId = 1;
@@ -26,16 +27,36 @@ class WebStorageService implements StorageService {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     
-    final isInitialized = _prefs!.getBool(_initializedKey) ?? false;
-    if (!isInitialized) {
-      await _initializeDefaultData();
-      await _prefs!.setBool(_initializedKey, true);
+    final storedVersion = _prefs!.getInt(_storageVersionKey);
+    
+    if (storedVersion == null) {
+      await _initializeEmptyStorage();
     } else {
       _updateNextIds();
     }
   }
 
-  Future<void> _initializeDefaultData() async {
+  bool _hasExistingData() {
+    if (_prefs == null) return false;
+    
+    final users = _prefs!.getStringList(_usersKey);
+    final categories = _prefs!.getStringList(_categoriesKey);
+    final records = _prefs!.getStringList(_recordsKey);
+    final reminders = _prefs!.getStringList(_remindersKey);
+    
+    return (users != null && users.isNotEmpty) ||
+           (categories != null && categories.isNotEmpty) ||
+           (records != null && records.isNotEmpty) ||
+           (reminders != null && reminders.isNotEmpty);
+  }
+
+  Future<void> _initializeEmptyStorage() async {
+    if (_hasExistingData()) {
+      _updateNextIds();
+      await _prefs!.setInt(_storageVersionKey, _currentVersion);
+      return;
+    }
+
     _nextUserId = 1;
     _nextCategoryId = 1;
     _nextRecordId = 1;
@@ -45,6 +66,7 @@ class WebStorageService implements StorageService {
     await _prefs!.setStringList(_categoriesKey, []);
     await _prefs!.setStringList(_recordsKey, []);
     await _prefs!.setStringList(_remindersKey, []);
+    await _prefs!.setInt(_storageVersionKey, _currentVersion);
   }
 
   void _updateNextIds() {

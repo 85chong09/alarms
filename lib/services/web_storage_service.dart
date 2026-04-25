@@ -9,34 +9,34 @@ import '../models/user.dart';
 import 'storage_service.dart';
 
 class WebStorageService implements StorageService {
-  static const String _usersKey = 'lifecycle_reminder_users';
-  static const String _categoriesKey = 'lifecycle_reminder_categories';
-  static const String _recordsKey = 'lifecycle_reminder_records';
-  static const String _remindersKey = 'lifecycle_reminder_reminders';
-  static const String _storageVersionKey = 'lifecycle_reminder_storage_version';
-
-  static const int _currentVersion = 1;
+  static const String _usersKey = 'users';
+  static const String _categoriesKey = 'categories';
+  static const String _recordsKey = 'records';
+  static const String _remindersKey = 'reminders';
 
   SharedPreferences? _prefs;
   int _nextUserId = 1;
   int _nextCategoryId = 1;
   int _nextRecordId = 1;
   int _nextReminderId = 1;
+  bool _isInitialized = false;
 
   @override
   Future<void> init() async {
+    if (_isInitialized) return;
+    
     _prefs = await SharedPreferences.getInstance();
     
-    final storedVersion = _prefs!.getInt(_storageVersionKey);
-    
-    if (storedVersion == null) {
-      await _initializeEmptyStorage();
-    } else {
+    if (_hasAnyData()) {
       _updateNextIds();
+    } else {
+      await _initializeEmptyStorage();
     }
+    
+    _isInitialized = true;
   }
 
-  bool _hasExistingData() {
+  bool _hasAnyData() {
     if (_prefs == null) return false;
     
     final users = _prefs!.getStringList(_usersKey);
@@ -51,22 +51,28 @@ class WebStorageService implements StorageService {
   }
 
   Future<void> _initializeEmptyStorage() async {
-    if (_hasExistingData()) {
-      _updateNextIds();
-      await _prefs!.setInt(_storageVersionKey, _currentVersion);
-      return;
-    }
-
     _nextUserId = 1;
     _nextCategoryId = 1;
     _nextRecordId = 1;
     _nextReminderId = 1;
 
-    await _prefs!.setStringList(_usersKey, []);
-    await _prefs!.setStringList(_categoriesKey, []);
-    await _prefs!.setStringList(_recordsKey, []);
-    await _prefs!.setStringList(_remindersKey, []);
-    await _prefs!.setInt(_storageVersionKey, _currentVersion);
+    final users = _prefs!.getStringList(_usersKey);
+    final categories = _prefs!.getStringList(_categoriesKey);
+    final records = _prefs!.getStringList(_recordsKey);
+    final reminders = _prefs!.getStringList(_remindersKey);
+
+    if (users == null) {
+      await _prefs!.setStringList(_usersKey, []);
+    }
+    if (categories == null) {
+      await _prefs!.setStringList(_categoriesKey, []);
+    }
+    if (records == null) {
+      await _prefs!.setStringList(_recordsKey, []);
+    }
+    if (reminders == null) {
+      await _prefs!.setStringList(_remindersKey, []);
+    }
   }
 
   void _updateNextIds() {
@@ -148,6 +154,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> insertUser(User user) async {
+    await init();
     final users = _getUsersFromPrefs();
     final newUser = user.copyWith(id: _nextUserId++);
     users.add(newUser);
@@ -157,6 +164,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<User?> getUserById(int id) async {
+    await init();
     final users = _getUsersFromPrefs();
     try {
       return users.firstWhere((u) => u.id == id);
@@ -167,6 +175,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<User?> getUserByUsername(String username) async {
+    await init();
     final users = _getUsersFromPrefs();
     try {
       return users.firstWhere((u) => u.username.toLowerCase() == username.toLowerCase());
@@ -177,6 +186,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> updateUser(User user) async {
+    await init();
     final users = _getUsersFromPrefs();
     final index = users.indexWhere((u) => u.id == user.id);
     if (index != -1) {
@@ -189,6 +199,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> deleteUser(int id) async {
+    await init();
     final users = _getUsersFromPrefs();
     final initialCount = users.length;
     users.removeWhere((u) => u.id == id);
@@ -211,6 +222,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> insertCategory(Category category) async {
+    await init();
     final categories = _getCategoriesFromPrefs();
     final newCategory = category.copyWith(id: _nextCategoryId++);
     categories.add(newCategory);
@@ -220,23 +232,27 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Category>> getCategories() async {
+    await init();
     return _getCategoriesFromPrefs();
   }
 
   @override
   Future<List<Category>> getCategoriesByType(CategoryType type) async {
+    await init();
     final categories = _getCategoriesFromPrefs();
     return categories.where((c) => c.type == type).toList();
   }
 
   @override
   Future<List<Category>> getCategoriesByUser(int? userId) async {
+    await init();
     final categories = _getCategoriesFromPrefs();
     return categories.where((c) => c.userId == userId).toList();
   }
 
   @override
   Future<int> updateCategory(Category category) async {
+    await init();
     final categories = _getCategoriesFromPrefs();
     final index = categories.indexWhere((c) => c.id == category.id);
     if (index != -1) {
@@ -249,6 +265,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> deleteCategory(int id) async {
+    await init();
     final categories = _getCategoriesFromPrefs();
     final initialCount = categories.length;
     categories.removeWhere((c) => c.id == id);
@@ -268,6 +285,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> insertRecord(Entry entry) async {
+    await init();
     final records = _getRecordsFromPrefs();
     final newEntry = entry.copyWith(id: _nextRecordId++);
     records.add(newEntry);
@@ -277,6 +295,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Entry>> getRecords() async {
+    await init();
     final records = _getRecordsFromPrefs();
     records.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return records;
@@ -284,6 +303,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Entry>> getRecordsByCategory(int categoryId) async {
+    await init();
     final records = _getRecordsFromPrefs();
     final filtered = records.where((r) => r.categoryId == categoryId).toList();
     filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -292,6 +312,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Entry>> getRecordsByUser(int? userId) async {
+    await init();
     final records = _getRecordsFromPrefs();
     final filtered = records.where((r) => r.userId == userId).toList();
     filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -300,6 +321,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<Entry?> getRecordById(int id) async {
+    await init();
     final records = _getRecordsFromPrefs();
     try {
       return records.firstWhere((r) => r.id == id);
@@ -310,6 +332,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> updateRecord(Entry entry) async {
+    await init();
     final records = _getRecordsFromPrefs();
     final index = records.indexWhere((r) => r.id == entry.id);
     if (index != -1) {
@@ -322,6 +345,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> deleteRecord(int id) async {
+    await init();
     final records = _getRecordsFromPrefs();
     final initialCount = records.length;
     records.removeWhere((r) => r.id == id);
@@ -336,6 +360,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> insertReminder(Reminder reminder) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final newReminder = reminder.copyWith(id: _nextReminderId++);
     reminders.add(newReminder);
@@ -345,6 +370,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Reminder>> getReminders() async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     reminders.sort((a, b) => a.startTime.compareTo(b.startTime));
     return reminders;
@@ -352,6 +378,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Reminder>> getActiveReminders() async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final active = reminders.where((r) => r.isActive).toList();
     active.sort((a, b) => a.startTime.compareTo(b.startTime));
@@ -360,6 +387,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Reminder>> getRemindersByRecord(int recordId) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final filtered = reminders.where((r) => r.recordId == recordId).toList();
     filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
@@ -368,6 +396,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Reminder>> getRemindersByUser(int? userId) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final filtered = reminders.where((r) => r.userId == userId).toList();
     filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
@@ -376,6 +405,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<List<Reminder>> getIndependentRemindersByUser(int? userId) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final filtered = reminders.where((r) => r.userId == userId && r.recordId == null).toList();
     filtered.sort((a, b) => a.startTime.compareTo(b.startTime));
@@ -384,6 +414,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> updateReminder(Reminder reminder) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final index = reminders.indexWhere((r) => r.id == reminder.id);
     if (index != -1) {
@@ -396,6 +427,7 @@ class WebStorageService implements StorageService {
 
   @override
   Future<int> deleteReminder(int id) async {
+    await init();
     final reminders = _getRemindersFromPrefs();
     final initialCount = reminders.length;
     reminders.removeWhere((r) => r.id == id);

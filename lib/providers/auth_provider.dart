@@ -11,7 +11,7 @@ class AuthProvider with ChangeNotifier {
   bool _isInitialized = false;
   String? _error;
 
-  static const String _currentUserIdKey = 'lifecycle_reminder_current_user_id';
+  static const String _currentUserIdKey = 'current_user_id';
 
   AuthProvider({required StorageService storageService})
       : _storageService = storageService {

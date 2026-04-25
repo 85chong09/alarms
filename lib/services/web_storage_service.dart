@@ -31,6 +31,12 @@ class WebStorageService implements StorageService {
 
   WebStorageService._internal();
 
+  static void reset() {
+    _instance = null;
+    _sharedPrefs = null;
+    _isInitialized = false;
+  }
+
   static void _log(String message) {
     developer.log('[WebStorage] $message', name: 'WebStorageService');
   }
